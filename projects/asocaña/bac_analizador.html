@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BAC · Biodiversity Acoustic Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: cuaderno de campo de Manacus: sobrio, preciso, en español llano.
+IDEA: una ruta de análisis que se enciende según los archivos que llegan; cada estación del flujo se ilumina cuando tiene sus datos.
+COLOUR/TYPE: verde bosque #1C5E3F, crema #F9F8F5, arena #EEE3D3, amarillo del logo #F2C100; Poppins con respaldo del sistema.
+LAYOUT: columna de pasos (1 archivos → 5 informe); en el paso 1, a la derecha, el mapa del flujo.
+*/
+.dummy{}
+:root{--gREF:#1C5E3F;--gPAR:#B97F00;--gINT:#D55E00;--gNA:#8a9a90}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--gREF:#5fbf8c;--gPAR:#e3ad3c;--gINT:#f08a4b;--gNA:#9fb0a6}}
+:root[data-theme="dark"]{--gREF:#5fbf8c;--gPAR:#e3ad3c;--gINT:#f08a4b;--gNA:#9fb0a6}
+:root{color-scheme:light;
+--bg:#F9F8F5;--card:#ffffff;--ink:#15281F;--muted:#476B5A;--pri:#1C5E3F;--pri-ink:#ffffff;--sec:#4C7B5B;--line:#D2DED6;--sand:#EEE3D3;--yel:#F2C100;--bad:#a33a2a;--field:#ffffff;--off:#c3d0c8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a14;--card:#16241c;--ink:#e6eee8;--muted:#a3bdaf;--pri:#78c79f;--pri-ink:#0f1a14;--sec:#8fbf9f;--line:#2b3d33;--sand:#2a2a20;--bad:#ff9a87;--field:#0f1a14;--off:#3a4d42}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1a14;--card:#16241c;--ink:#e6eee8;--muted:#a3bdaf;--pri:#78c79f;--pri-ink:#0f1a14;--sec:#8fbf9f;--line:#2b3d33;--sand:#2a2a20;--bad:#ff9a87;--field:#0f1a14;--off:#3a4d42}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,"Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip}
+header.top{background:#1C5E3F;color:#fff;padding:22px max(5vw,16px) 20px;border-bottom:6px solid var(--yel)}
+header.top .org{font-size:14px;font-weight:500;opacity:.9;display:flex;align-items:center;gap:10px}
+header.top h1{margin:8px 0 4px;font-size:clamp(28px,4vw,44px);line-height:1.05;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+header.top p{margin:0;max-width:70ch;opacity:.92;font-size:15px}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,14px) 72px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px clamp(14px,2.4vw,30px);margin-bottom:18px}
+.step>h2{display:flex;gap:12px;align-items:center;margin:0 0 6px;font-size:22px;color:var(--pri);font-weight:600}
+.step>h2 .n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--yel);color:#15281F;display:grid;place-items:center;font-size:16px;font-weight:700}
+.lead{margin:0 0 16px;color:var(--muted);font-size:15px;max-width:80ch}
+.mute{color:var(--muted)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+#drop{border:2px dashed var(--line);border-radius:12px;padding:26px 18px;text-align:center;background:var(--bg);transition:border-color .15s,background .15s}
+#drop.over{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--bg))}
+#drop p{margin:0 0 12px;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center}
+.row.l{justify-content:flex-start}
+button,.btn{font:inherit;font-size:15px;font-weight:500;border:1.5px solid var(--pri);color:var(--pri);background:transparent;border-radius:8px;min-height:44px;padding:8px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button.pri,.btn.pri{background:var(--pri);color:var(--pri-ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.link{border:0;min-height:0;padding:0;font-size:13px;text-decoration:underline;color:var(--pri)}
+.btn input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.btn:focus-within{outline:3px solid var(--yel);outline-offset:2px}
+#inv{list-style:none;margin:14px 0 0;padding:0;font-size:14px;display:grid;gap:4px}
+#inv b{color:var(--pri);font-variant-numeric:tabular-nums;display:inline-block;min-width:3.5ch;text-align:right;margin-right:6px}
+#inv small{color:var(--muted)}
+#st{font-size:14px;color:var(--muted);margin:10px 0 0;min-height:1.5em}
+.flujo h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.flujo>p{margin:0 0 12px;font-size:13.5px;color:var(--muted)}
+#flujo{list-style:none;margin:0;padding:0;position:relative}
+#flujo::before{content:"";position:absolute;left:11px;top:14px;bottom:14px;width:2px;background:var(--line)}
+#flujo li{position:relative;display:flex;gap:14px;align-items:flex-start;padding:7px 0}
+#flujo .dot{flex:none;width:24px;height:24px;border-radius:50%;background:var(--card);border:2px solid var(--off);position:relative;z-index:1;margin-top:1px}
+#flujo li.on .dot{background:var(--pri);border-color:var(--pri);box-shadow:inset 0 0 0 5px var(--pri),inset 0 0 0 12px var(--yel)}
+#flujo b{display:block;font-size:14.5px;font-weight:500;color:var(--muted)}
+#flujo li.on b{color:var(--ink);font-weight:600}
+#flujo small{display:block;font-size:12.5px;color:var(--muted)}
+#flujo li.out{margin-top:6px;padding-top:12px;border-top:1px dashed var(--line)}
+#flujo li.out .dot{border-radius:6px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--muted);background:var(--bg);padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:bottom}
+td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+th.n,td.n{text-align:right}
+#t-sitios td.raw{font-size:13px;color:var(--muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#t-sitios td.src{font-size:12.5px;color:var(--muted)}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:14px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:7px;padding:7px 9px;min-height:38px;width:100%}
+input.short{max-width:100px}
+input[type=checkbox]{width:20px;height:20px;accent-color:#1C5E3F}
+textarea{line-height:1.5;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 16px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 16px 16px;margin:0 0 14px}
+legend{font-weight:600;font-size:15px;color:var(--pri);padding:0 6px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--muted)}
+label.c{display:flex;gap:8px;align-items:center;font-size:14px}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0;max-width:90ch}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:14px}
+.bar>i{display:block;height:100%;width:0;background:var(--pri);transition:width .2s}
+#log{white-space:pre-wrap;font-size:13px;line-height:1.5;max-height:200px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px}
+#tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin-bottom:16px}
+#tabs button{border:0;border-radius:8px 8px 0 0;min-height:42px;color:var(--muted);font-size:14.5px}
+#tabs button[aria-selected=true]{background:var(--pri);color:var(--pri-ink)}
+.pane h3{font-size:16px;margin:22px 0 6px}
+.pane p,.pane li{max-width:84ch}
+ul.pts{padding-left:20px;margin:6px 0 14px}ul.pts li{margin:4px 0;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 18px}
+.kpis div{border-top:4px solid var(--yel);background:var(--bg);border-radius:8px;padding:12px}
+.kpis b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1;color:var(--pri);font-variant-numeric:tabular-nums}
+.kpis span{font-size:13px;color:var(--muted)}
+.fig{margin:14px 0 22px}
+.fig .cv{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.fig canvas{display:block;width:100%;height:auto}
+.fig figcaption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px}
+.fig figcaption span{max-width:90ch}
+.prio{display:inline-block;border-radius:4px;padding:0 8px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+.prio.Alta{background:#a33a2a}.prio.Media{background:#a66f00}.prio.Baja{background:#5f7a6c}
+.tx{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;font-size:14px;font-weight:500;color:var(--muted)}
+.ex-ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 16px;padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.seg{display:inline-flex;border:1.5px solid var(--pri);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--pri);color:var(--pri-ink)}
+.ex-ctl select{width:auto;min-width:220px;max-width:100%}
+.ex-ctl .nav{display:inline-flex;gap:6px}.ex-ctl .nav button{min-height:40px;padding:6px 12px}
+.ex-head h3{margin:0 0 2px;font-size:20px;color:var(--pri)}.ex-head p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin:6px 0 14px}
+.ex-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card)}
+.ex-card h4{margin:0 0 8px;font-size:14.5px;color:var(--ink)}
+.ex-card svg{display:block;width:100%;height:auto;overflow:visible}
+.ex-card svg text{fill:var(--muted);font:11.5px Poppins,"Segoe UI",system-ui,sans-serif}
+.ex-card svg .lab{fill:var(--ink)}
+.ex-card .none{color:var(--muted);font-size:13.5px;margin:0}
+.dotg{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+#prev{width:100%;height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:14px}
+.note{background:var(--sand);border-left:5px solid var(--pri);border-radius:8px;padding:12px 16px;font-size:14px;margin:12px 0}
+.note p{margin:0 0 6px}.note p:last-child{margin:0}
+code{font-size:.92em;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+[hidden]{display:none!important}
+@media(max-width:600px){.step>h2{font-size:19px}th,td{padding:6px 7px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="org"><svg width="26" height="26" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#F9F8F5"/><path d="M9 25c4 0 4-8 8-8s4 12 8 12 4-16 8-16 3 8 3 8" fill="none" stroke="#1C5E3F" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Fundación Manacus · Área de Escucha</div>
+  <h1>BAC · Biodiversity Acoustic Analyzer</h1>
+  <p>Sube las salidas de BirdNET, del detector de sonotipos y de la huella acústica. La página arma el flujo de análisis que esos archivos permiten, calcula todo en tu navegador y entrega un informe HTML que se abre sin conexión.</p>
+</header>
+<main>
+
+<section class="step" id="s-archivos" aria-labelledby="h1">
+  <h2 id="h1"><span class="n">1</span>Archivos del proyecto</h2>
+  <p class="lead">Puedes subir una carpeta con todo o varias por separado; los archivos se reconocen por su nombre y su encabezado. Nada sale de tu computador.</p>
+  <div class="two">
+    <div>
+      <div id="drop">
+        <p>Arrastra aquí carpetas o archivos</p>
+        <div class="row">
+          <label class="btn pri">Elegir carpeta<input type="file" id="in-dir" webkitdirectory multiple></label>
+          <label class="btn">Elegir archivos<input type="file" id="in-files" multiple accept=".csv,.txt,.tsv,.npy,.wav"></label>
+          <button type="button" id="b-clear">Quitar todo</button>
+        </div>
+      </div>
+      <ul id="inv"></ul>
+      <p id="st" role="status"></p>
+      <details class="note">
+        <summary><b>Qué archivos reconoce</b></summary>
+        <p><b>BirdNET:</b> CSV combinado (<code>File, Scientific name, Confidence</code>), <code>BirdNET_SelectionTable.txt</code>, tablas por grabación (<code>*.BirdNET.selection.table.txt</code> o <code>*.BirdNET.results.csv</code>) y la lista <code>*.list.txt</code>.</p>
+        <p><b>Detector de sonotipos:</b> <code>resultados_archivos.csv</code> de <code>detectores_sonotipos.py</code> o de GrillPy.</p>
+        <p><b>Huella acústica:</b> <code>sitio_AAAAMMDD.npy</code> (por día), <code>sitio.npy</code> (por sitio), <code>meta_datos.csv</code> y <code>errores.txt</code>.</p>
+        <p><b>Espectrogramas:</b> <code>*_AAAAMMDD_resultante.wav</code>.</p>
+        <p><b>Opcionales:</b> tabla de sitios (<code>carpeta, sitio, rio, g, bosque</code>), umbrales de BirdNET por especie (<code>especie, umbral</code>) y especies indicadoras de PACC (<code>especie, habitat</code> con cerrado o abierto).</p>
+      </details>
+    </div>
+    <div class="flujo">
+      <h3>Flujo disponible</h3>
+      <p>Cada análisis se enciende cuando están sus archivos.</p>
+      <ul id="flujo"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="s-sitios" aria-labelledby="h2">
+  <h2 id="h2"><span class="n">2</span>Sitios</h2>
+  <p class="lead">Los nombres de todas las fuentes se juntan en un solo sitio aunque estén escritos distinto. Con la tabla de sitios se toman el nombre, el río, el grupo y el % de bosque; si no, el río sale de las carpetas y el grupo de REF o INTERV en el nombre. Corrige lo que haga falta y desmarca los sitios que no deben entrar.</p>
+  <p id="n-sitios" class="hint" role="status"></p>
+  <div class="tw"><table id="t-sitios"><thead><tr><th>Incluir</th><th>Nombre en los archivos</th><th>Nombre en el informe</th><th>Río o región</th><th>Grupo</th><th>% bosque</th><th>Sensor</th><th>Fuentes</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="step" id="s-param" aria-labelledby="h3">
+  <h2 id="h3"><span class="n">3</span>Parámetros</h2>
+  <p class="lead">Los valores por defecto son los de los análisis originales del proyecto. Solo se muestran los de los análisis disponibles.</p>
+  <fieldset data-mod="aves"><legend>Aves (BirdNET)</legend>
+    <div class="grid">
+      <label class="f">Confianza mínima para riqueza y composición<input type="number" id="p-conf" value="0.5" min="0.1" max="0.99" step="0.05"></label>
+      <label class="f">Detecciones por especie y tramo de confianza en la muestra de validación<input type="number" id="p-val" value="5" min="1" max="50"></label>
+    </div>
+    <p class="hint">La confianza de BirdNET no es una probabilidad y su relación con la precisión cambia por especie. Para fijar umbrales por especie, descarga la muestra de validación al final, escucha cada detección y sube una tabla <code>especie, umbral</code> (Wood y Kahl 2024). <span id="umbr-st"></span></p>
+  </fieldset>
+  <fieldset data-mod="pacc"><legend>PACC · aves de cobertura cerrada</legend>
+    <div class="grid">
+      <label class="f">Confianza mínima<input type="number" id="p-pconf" value="0.6" min="0.1" max="0.99" step="0.05"></label>
+      <label class="c"><input type="checkbox" id="p-pdias" checked> Dividir por días completos de grabación</label>
+      <label class="f">Especies de cobertura cerrada (una por línea)<textarea id="p-cerr" rows="6"></textarea></label>
+      <label class="f">Especies de áreas abiertas (una por línea)<textarea id="p-abie" rows="6"></textarea></label>
+    </div>
+    <p class="hint">Por defecto, las 11 + 8 especies del Explorador PACC del tramo 1. Para otra región, cámbialas aquí o sube una tabla de especies indicadoras.</p>
+  </fieldset>
+  <fieldset data-mod="picc"><legend>PICC · insectos de cobertura cerrada</legend>
+    <div class="grid">
+      <label class="f">Sonotipos de cobertura cerrada<input type="text" id="p-scerr" value="H1, N4"></label>
+      <label class="f">Sonotipos de áreas abiertas<input type="text" id="p-sabie" value="A"></label>
+      <label class="f">Día: desde (h)<input type="number" id="p-d0" value="6" min="0" max="23"></label>
+      <label class="f">Día: hasta (h)<input type="number" id="p-d1" value="17" min="0" max="23"></label>
+      <label class="f">Noche: desde (h)<input type="number" id="p-n0" value="18" min="0" max="23"></label>
+      <label class="f">Noche: hasta (h)<input type="number" id="p-n1" value="5" min="0" max="23"></label>
+      <label class="f">Grabaciones mínimas por día<input type="number" id="p-minrec" value="20" min="1"></label>
+      <label class="c"><input type="checkbox" id="p-sina" checked> Retirar del PICC los sitios con los sonotipos abiertos en 0</label>
+    </div>
+    <p class="hint">El tamizaje de la pestaña PICC muestra qué sonotipos separan referencias de intervenciones con tus datos, por si conviene cambiar la selección.</p>
+  </fieldset>
+  <fieldset data-mod="huella"><legend>Huella acústica</legend>
+    <div class="grid">
+      <label class="f">Frecuencia máxima de la huella (kHz)<input type="number" id="p-fmax" value="24" min="1"></label>
+      <label class="f">Máximo de huellas diarias en el NMDS<input type="number" id="p-maxd" value="300" min="10"></label>
+    </div>
+    <p class="hint">Con más huellas diarias que este máximo, el NMDS usa la huella promedio de cada sitio.</p>
+  </fieldset>
+  <fieldset data-mod="espec"><legend>Espectrogramas</legend>
+    <div class="grid">
+      <label class="f">Ventana FFT (muestras)<select id="p-nfft"><option>1024</option><option selected>2048</option><option>4096</option></select></label>
+      <label class="f">Traslape<select id="p-ov"><option value="0.5">50 %</option><option value="0.75" selected>75 %</option></select></label>
+      <label class="f">Ganancia (dB)<input type="number" id="p-gain" value="20" step="1"></label>
+      <label class="f">Rango dinámico (dB)<input type="number" id="p-range" value="75" step="5"></label>
+    </div>
+  </fieldset>
+  <fieldset><legend>Pruebas estadísticas</legend>
+    <div class="grid"><label class="f">Permutaciones (PERMANOVA, PERMDISP y brechas)<input type="number" id="p-perm" value="999" min="99" step="100"></label></div>
+  </fieldset>
+  <div class="row l"><button class="pri" id="b-run" type="button" disabled>Ejecutar el análisis</button></div>
+  <div class="bar" id="bar" hidden><i></i></div>
+  <div id="log" hidden role="log" aria-live="polite"></div>
+</section>
+
+<section class="step" id="s-res" aria-labelledby="h4" hidden>
+  <h2 id="h4"><span class="n">4</span>Resultados</h2>
+  <div id="tabs" role="tablist" aria-label="Análisis"></div>
+  <div id="panes"></div>
+</section>
+
+<section class="step" id="s-inf" aria-labelledby="h5" hidden>
+  <h2 id="h5"><span class="n">5</span>Informe</h2>
+  <p class="lead">Los textos se escriben solos a partir de las cifras. Edítalos aquí; el informe se arma con lo que quede en cada cuadro.</p>
+  <div class="grid">
+    <label class="f">Organización<input type="text" id="c-org" value="Fundación Manacus"></label>
+    <label class="f">Lema<input type="text" id="c-lema" value="Conservación basada en evidencia, tecnología y territorio"></label>
+    <label class="f">Proyecto<input type="text" id="c-proy" value="Área de Escucha"></label>
+    <label class="f">Lugares (subtítulo)<input type="text" id="c-lugar" placeholder="Se llena con los ríos si lo dejas vacío"></label>
+    <label class="f">Elaborado por<input type="text" id="c-autor" placeholder="Opcional"></label>
+  </div>
+  <div class="row l" style="margin:16px 0 6px"><button type="button" id="b-claude" hidden>Redactar hallazgos con Claude</button><span id="cl-st" class="hint" role="status"></span></div>
+  <div id="txt" style="margin-top:12px"></div>
+  <div class="row l" style="margin-top:10px">
+    <button class="pri" type="button" id="b-html">Descargar informe .html</button>
+    <button class="pri" type="button" id="b-pdf">Descargar informe .pdf</button>
+    <button type="button" id="b-prev">Ver vista previa</button>
+    <button type="button" id="b-csv">Descargar resultados por sitio .csv</button>
+    <button type="button" id="b-val">Descargar muestra de validación de BirdNET .csv</button>
+  </div>
+  <p id="rep-st" class="hint" role="status"></p>
+  <iframe id="prev" title="Vista previa del informe" hidden></iframe>
+</section>
+</main>
+<script>// ====================================================================
+// BAC · motor de cálculo (sin DOM). Todo corre en el navegador.
+// ====================================================================
+const BAC = (() => {
+const SONOTIPOS = ["A", "B", "E", "E2", "H1", "H2", "N1", "N2", "N3", "N4", "N5", "N6", "N7"];
+const SON_NOMBRE = { A: "Pulsos ultrasónicos 15–24 kHz", B: "Trino diurno 6–8,5 kHz", E: "Cigarra tonal 12 kHz", E2: "Ráfaga de cigarra 8–17 kHz", H1: "Notas pulsadas 3,3 kHz con armónicos", H2: "Clics ultrasónicos lentos", N1: "Trino continuo 6–6,7 kHz", N2: "Trino continuo 4,3 kHz", N3: "Pulsos 3,5 kHz", N4: "Chirrido 5,3 kHz", N5: "Chirrido 7–7,5 kHz", N6: "Notas 10,2 kHz", N7: "Línea 2,6 kHz" };
+const SON_DIA = new Set(["A", "B", "E", "E2", "H1", "H2"]);
+const PACC_CERRADO = ["Picumnus granadensis", "Tolmomyias sulphurescens", "Xenops minutus", "Ortalis columbiana", "Poecilotriccus sylvia", "Aramides cajaneus", "Xiphorhynchus susurrans", "Glaucis hirsutus", "Ciccaba nigrolineata", "Crypturellus soui", "Nyctibius griseus"];
+const PACC_ABIERTO = ["Tyrannus melancholicus", "Crotophaga ani", "Volatinia jacarina", "Sporophila nigricollis", "Nyctidromus albicollis", "Thraupis episcopus", "Troglodytes aedon", "Todirostrum cinereum"];
+
+// ---------------------------------------------------------------- utilidades
+const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const SENSOR_TOK = /^(audiomoth|grillo|am|sm4|song ?meter)$/i;
+function tokens(raw) { return String(raw ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[\s_\-.]+/).filter(Boolean); }
+function treatOf(raw) {
+  for (const t of tokens(raw)) { if (/^(ref|referencia)$/.test(t)) return "REF"; if (/^(interv|iterv|int|intervencion|intervenido|res|restauracion)$/.test(t)) return "INT"; if (/^(par|parche)$/.test(t)) return "PAR"; }
+  return "";
+}
+function sensorOf(raw) { const t = tokens(raw); if (t.includes("grillo")) return "Grillo"; if (t.includes("audiomoth")) return "AudioMoth"; return ""; }
+function normGroup(g) { const t = String(g || "").trim().toUpperCase(); if (/^REF/.test(t)) return "REF"; if (/^PAR/.test(t)) return "PAR"; if (/^(INT|ITE|RES)/.test(t)) return "INT"; return ""; }
+const canon = raw => norm(tokens(String(raw).replace(/iterv/ig, "interv")).filter(t => !SENSOR_TOK.test(t)).join(" "));
+const digits = s => String(s).replace(/\D/g, "");
+function dice(a, b) {
+  if (a === b) return 1; if (a.length < 2 || b.length < 2) return 0;
+  const A = new Map(); for (let i = 0; i < a.length - 1; i++) { const k = a.substr(i, 2); A.set(k, (A.get(k) || 0) + 1); }
+  let inter = 0; for (let i = 0; i < b.length - 1; i++) { const k = b.substr(i, 2), v = A.get(k); if (v) { inter++; A.set(k, v - 1); } }
+  return 2 * inter / (a.length + b.length - 2);
+}
+function prettyRegion(p) {
+  if (!p || /^(audio|audios|grabaciones|data|datos|tramo\d*|ciclo\d*|audiomoth|grillo|faltan|resultados.*|salida.*|birdnet.*|huella.*|huellas|espectrogramas?|\.|mnt|users?|desktop|onedrive|documents?)$/i.test(p) || /^[a-z]:$/i.test(p)) return "";
+  return p.replace(/[-_ ]*h(u)?ella\d*$/i, "").replace(/^el[_ ]/i, "").replace(/_/g, " ").trim().toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+}
+function splitPath(p) { const a = String(p || "").replace(/\\/g, "/").split("/").filter(Boolean); return { file: a[a.length - 1] || "", site: a[a.length - 2] || "", parent: a[a.length - 3] || "", parts: a }; }
+function fromStamp(d, t) { return new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), +t.slice(0, 2), +t.slice(2, 4), +(t.slice(4, 6) || 0)); }
+function stampOf(name) { const m = /(\d{8})[_T-]?(\d{6})/.exec(String(name || "")); if (!m) return null; const d = fromStamp(m[1], m[2]); return isNaN(d) ? null : d; }
+const dayKey = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+const parseDay = s => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8));
+const fileKey = f => String(f || "").replace(/\\/g, "/").split("/").pop().toLowerCase().replace(/\.(birdnet.*|wav|flac|mp3|txt|csv)$/i, "").replace(/\.(wav|flac|mp3)$/i, "");
+const num = v => { if (v == null) return NaN; const s = String(v).trim().replace(",", "."); return s === "" ? NaN : +s; };
+
+// CSV/TSV robusto (comillas, separador , ; o tabulador)
+function parseDelim(txt) {
+  txt = String(txt).replace(/^\uFEFF/, "");
+  const first = txt.slice(0, txt.indexOf("\n") < 0 ? txt.length : txt.indexOf("\n"));
+  const cnt = c => (first.match(new RegExp(c === "\t" ? "\t" : "\\" + c, "g")) || []).length;
+  const sep = ["\t", ";", ","].sort((a, b) => cnt(b) - cnt(a))[0];
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (q) { if (c === '"') { if (txt[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; continue; }
+    if (c === '"' && f === "") { q = true; continue; }
+    if (c === sep) { row.push(f); f = ""; continue; }
+    if (c === "\n" || c === "\r") { if (c === "\r" && txt[i + 1] === "\n") i++; row.push(f); f = ""; if (row.length > 1 || row[0] !== "") rows.push(row); row = []; continue; }
+    f += c;
+  }
+  if (f !== "" || row.length) { row.push(f); if (row.length > 1 || row[0] !== "") rows.push(row); }
+  if (!rows.length) return { cols: [], rows: [] };
+  const cols = rows[0].map(c => c.trim());
+  return { cols, rows: rows.slice(1).map(v => { const o = {}; cols.forEach((c, i) => o[c] = v[i] ?? ""); return o; }) };
+}
+const findCol = (cols, ...res) => { for (const re of res) { const c = cols.find(x => re.test(x.trim())); if (c) return c; } return null; };
+
+// ---------------------------------------------------------------- estadística
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const finite = v => v.filter(x => x != null && isFinite(x));
+const mean = v => { const a = finite(v); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : null; };
+function quantile(v, q) { const a = finite(v).sort((x, y) => x - y); if (!a.length) return null; const h = (a.length - 1) * q, l = Math.floor(h), u = Math.ceil(h); return a[l] + (a[u] - a[l]) * (h - l); }
+const median = v => quantile(v, 0.5);
+function ranks(v) { const ix = v.map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]), r = new Array(v.length); for (let i = 0; i < ix.length;) { let j = i; while (j + 1 < ix.length && ix[j + 1][0] === ix[i][0]) j++; for (let k = i; k <= j; k++) r[ix[k][1]] = (i + j) / 2 + 1; i = j + 1; } return r; }
+function pearson(x, y) { const n = x.length; if (n < 3) return null; const mx = x.reduce((a, b) => a + b, 0) / n, my = y.reduce((a, b) => a + b, 0) / n; let sxy = 0, sx = 0, sy = 0; for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sx += (x[i] - mx) ** 2; sy += (y[i] - my) ** 2; } return sx && sy ? sxy / Math.sqrt(sx * sy) : null; }
+function spearman(x, y) { const p = x.map((a, i) => [a, y[i]]).filter(([a, b]) => a != null && b != null && isFinite(a) && isFinite(b)); if (p.length < 4) return null; const rho = pearson(ranks(p.map(q => q[0])), ranks(p.map(q => q[1]))); if (rho == null) return null; const n = p.length, t = rho * Math.sqrt((n - 2) / Math.max(1e-12, 1 - rho * rho)); return { rho, n, p: tPval(t, n - 2) }; }
+function lgamma(x) { const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); let s = 1.000000000190015; for (const k of c) s += k / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x) { let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; d = 1 / (Math.abs(d) < 1e-30 ? 1e-30 : d); let h = d; for (let m = 1; m <= 200; m++) { const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; d = 1 / (Math.abs(d) < 1e-30 ? 1e-30 : d); c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; h *= d * c; aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; d = 1 / (Math.abs(d) < 1e-30 ? 1e-30 : d); c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-12) break; } return h; }
+function ibeta(x, a, b) { if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tPval = (t, df) => df > 0 ? ibeta(df / (df + t * t), df / 2, 0.5) : null;
+function auc(pos, neg) { if (!pos.length || !neg.length) return null; let s = 0; for (const a of pos) for (const b of neg) s += a > b ? 1 : a === b ? 0.5 : 0; return s / (pos.length * neg.length); }
+// brecha REF − INT dentro de cada río, con permutación de etiquetas dentro del río
+function gapTest(items, nperm = 999, seed = 1) {
+  const byR = new Map(); for (const it of items) { if (it.v == null || !isFinite(it.v) || (it.g !== "REF" && it.g !== "INT")) continue; const k = it.rio || "—"; if (!byR.has(k)) byR.set(k, []); byR.get(k).push(it); }
+  const rios = [...byR.entries()].filter(([, a]) => a.some(x => x.g === "REF") && a.some(x => x.g === "INT"));
+  if (!rios.length) return null;
+  const gapOf = lab => { let s = 0; for (const [, a] of rios) { let r = 0, nr = 0, i = 0, ni = 0; a.forEach((x, k) => { if (lab[x.__k] === "REF") { r += x.v; nr++; } else { i += x.v; ni++; } }); s += r / nr - i / ni; } return s / rios.length; };
+  let k = 0; const lab = {}; for (const [, a] of rios) for (const x of a) { x.__k = k++; lab[x.__k] = x.g; }
+  const obs = gapOf(lab), R = rng(seed); let ge = 0;
+  for (let p = 0; p < nperm; p++) { const L = {}; for (const [, a] of rios) { const g = a.map(x => x.g); for (let i = g.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [g[i], g[j]] = [g[j], g[i]]; } a.forEach((x, i) => L[x.__k] = g[i]); } if (Math.abs(gapOf(L)) >= Math.abs(obs) - 1e-12) ge++; }
+  const porRio = rios.map(([rio, a]) => { const r = a.filter(x => x.g === "REF").map(x => x.v), i = a.filter(x => x.g === "INT").map(x => x.v); return { rio, ref: mean(r), int: mean(i), gap: mean(r) - mean(i), nRef: r.length, nInt: i.length }; });
+  const all = rios.flatMap(([, a]) => a);
+  return { gap: obs, p: (ge + 1) / (nperm + 1), nRios: rios.length, refMayor: porRio.filter(r => r.gap > 0).length, porRio, auc: auc(all.filter(x => x.g === "REF").map(x => x.v), all.filter(x => x.g === "INT").map(x => x.v)) };
+}
+
+// ---------------------------------------------------------------- registro de sitios
+function makeRegistry() {
+  const reg = [];
+  const same = (s, k, raw, rio) => {
+    if (rio && s.rio && norm(rio) !== norm(s.rio)) return 0;
+    if (s.keys.includes(k)) return 1;
+    if (digits(raw) !== s.dig || treatOf(raw) !== s.treat) return 0;
+    return Math.max(...s.keys.map(x => dice(x, k)));
+  };
+  const find = (raw, rio) => { const k = canon(raw); if (!k) return null; let best = null, bs = 0; for (const s of reg) { const d = same(s, k, raw, rio); if (d > bs) { bs = d; best = s; } } return bs >= 0.78 ? best : null; };
+  const add = (raw, src, extra = {}) => {
+    const k = canon(raw); if (!k) return null;
+    let s = find(raw, extra.rio);
+    if (s) { if (!s.keys.includes(k)) s.keys.push(k); s.raws.add(String(raw)); s.src.add(src); for (const [f, v] of Object.entries(extra)) if (v !== "" && v != null && (s[f] === "" || s[f] == null)) s[f] = v; return s; }
+    const toks = String(raw).split(/[_\-]+/).map(t => t.trim()).filter(Boolean), cut = toks.findIndex(t => treatOf(t));
+    const base = (cut > 0 ? toks.slice(0, cut) : toks.filter(t => !SENSOR_TOK.test(t))).join(" ").replace(/\s+/g, " ").trim() || String(raw);
+    s = { id: "s" + reg.length, raw: String(raw), raws: new Set([String(raw)]), keys: [k], dig: digits(raw), treat: treatOf(raw), src: new Set([src]), name: base, rio: "", grupo: treatOf(raw), bosque: "", sensor: sensorOf(raw) };
+    for (const [f, v] of Object.entries(extra)) if (v !== "" && v != null) s[f] = v;
+    reg.push(s); return s;
+  };
+  return { reg, add, find };
+}
+
+// ---------------------------------------------------------------- lectores binarios
+function parseNpy(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  if (u8[0] !== 0x93 || String.fromCharCode(...u8.subarray(1, 6)) !== "NUMPY") throw new Error("no es un archivo .npy");
+  const major = u8[6]; let hl, off; if (major === 1) { hl = dv.getUint16(8, true); off = 10; } else { hl = dv.getUint32(8, true); off = 12; }
+  const head = new TextDecoder().decode(u8.subarray(off, off + hl));
+  const descr = /'descr':\s*'([^']+)'/.exec(head)[1], fortran = /'fortran_order':\s*True/.test(head);
+  const shape = (/'shape':\s*\(([^)]*)\)/.exec(head)[1] || "").split(",").map(s => s.trim()).filter(Boolean).map(Number);
+  const body = buf.slice(off + hl); let a;
+  if (descr === "<f8") a = new Float64Array(body); else if (descr === "<f4") a = Float64Array.from(new Float32Array(body));
+  else if (descr === "<i8") a = Float64Array.from(new BigInt64Array(body), Number); else if (descr === "<i4") a = Float64Array.from(new Int32Array(body));
+  else if (descr === "<i2") a = Float64Array.from(new Int16Array(body)); else if (descr === "|u1") a = Float64Array.from(new Uint8Array(body));
+  else throw new Error("tipo .npy no soportado: " + descr);
+  let [r, c] = shape.length === 2 ? shape : [shape[0] || a.length, 1];
+  let M = [];
+  for (let i = 0; i < r; i++) { const row = new Float64Array(c); for (let j = 0; j < c; j++) row[j] = fortran ? a[j * r + i] : a[i * c + j]; M.push(row); }
+  // filas = bandas de frecuencia, columnas = horas
+  if ((r === 24 || r === 48) && c > r) { const T = []; for (let j = 0; j < c; j++) { const row = new Float64Array(r); for (let i = 0; i < r; i++) row[i] = M[i][j]; T.push(row); } M = T; [r, c] = [c, r]; }
+  return { M, rows: r, cols: c };
+}
+function parseWavHeader(buf) {
+  const dv = new DataView(buf); if (dv.getUint32(0, false) !== 0x52494646) throw new Error("no es un WAV RIFF");
+  let p = 12, fmt = null, data = null;
+  while (p + 8 <= buf.byteLength) {
+    const id = String.fromCharCode(dv.getUint8(p), dv.getUint8(p + 1), dv.getUint8(p + 2), dv.getUint8(p + 3)); let sz = dv.getUint32(p + 4, true);
+    if (id === "fmt ") { fmt = { af: dv.getUint16(p + 8, true), ch: dv.getUint16(p + 10, true), sr: dv.getUint32(p + 12, true), bits: dv.getUint16(p + 22, true) }; if (fmt.af === 0xFFFE && sz >= 40) fmt.af = dv.getUint16(p + 32, true); }
+    if (id === "data") { if (p + 8 + sz > buf.byteLength || sz === 0xFFFFFFFF) sz = buf.byteLength - p - 8; data = { off: p + 8, len: sz }; break; }
+    p += 8 + sz + (sz & 1);
+  }
+  if (!fmt || !data) throw new Error("WAV sin bloques fmt/data");
+  return { ...fmt, ...data, n: Math.floor(data.len / (fmt.ch * fmt.bits / 8)) };
+}
+function wavReader(buf, h) {
+  const dv = new DataView(buf), bps = h.bits / 8, stride = h.ch * bps;
+  if (h.af === 3 && h.bits === 32) return i => dv.getFloat32(h.off + i * stride, true);
+  if (h.bits === 16) return i => dv.getInt16(h.off + i * stride, true) / 32768;
+  if (h.bits === 24) return i => { const o = h.off + i * stride; let v = dv.getUint8(o) | dv.getUint8(o + 1) << 8 | dv.getInt8(o + 2) << 16; return v / 8388608; };
+  if (h.bits === 32) return i => dv.getInt32(h.off + i * stride, true) / 2147483648;
+  if (h.bits === 8) return i => (dv.getUint8(h.off + i * stride) - 128) / 128;
+  throw new Error("WAV de " + h.bits + " bits no soportado");
+}
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+  for (let len = 2; len <= n; len <<= 1) { const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang); for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let j = 0; j < len / 2; j++) { const a = i + j, b = a + len / 2, tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr; re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
+}
+// Espectrograma tipo Audacity: dBFS + ganancia, rango dinámico. Máx. maxCols columnas.
+function spectrogram(buf, { nfft = 2048, overlap = 0.75, maxCols = 1400 } = {}) {
+  const h = parseWavHeader(buf), rd = wavReader(buf, h), hop = Math.max(1, Math.round(nfft * (1 - overlap)));
+  const totalFrames = Math.max(1, Math.floor((h.n - nfft) / hop) + 1), cols = Math.min(maxCols, totalFrames), step = totalFrames / cols;
+  const win = new Float64Array(nfft); let ws = 0; for (let i = 0; i < nfft; i++) { win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (nfft - 1)); ws += win[i]; }
+  const nb = nfft / 2, S = new Float32Array(cols * nb), re = new Float64Array(nfft), im = new Float64Array(nfft);
+  const per = Math.max(1, Math.min(4, Math.floor(step))); // frames promediados por columna
+  for (let c = 0; c < cols; c++) {
+    const acc = new Float64Array(nb);
+    for (let q = 0; q < per; q++) {
+      const f0 = Math.floor(c * step + q * step / per) * hop;
+      for (let i = 0; i < nfft; i++) { const k = f0 + i; re[i] = k < h.n ? rd(k) * win[i] : 0; im[i] = 0; }
+      fft(re, im); for (let b = 0; b < nb; b++) acc[b] += (re[b] * re[b] + im[b] * im[b]);
+    }
+    for (let b = 0; b < nb; b++) S[c * nb + b] = 10 * Math.log10(acc[b] / per * 4 / (ws * ws) + 1e-20);
+  }
+  // líneas tonales fijas: bandas con energía persistente sobre su vecindad
+  const medRow = new Float64Array(nb); for (let b = 0; b < nb; b++) { const col = new Float64Array(cols); for (let c = 0; c < cols; c++) col[c] = S[c * nb + b]; col.sort(); medRow[b] = col[Math.floor(cols / 2)]; }
+  const tones = []; const fres = h.sr / nfft;
+  for (let b = 6; b < nb - 6; b++) {
+    if (b * fres < 1000) continue;
+    const nbh = []; for (let k = b - 12; k <= b + 12; k++) if (k >= 0 && k < nb && Math.abs(k - b) > 2) nbh.push(medRow[k]); nbh.sort((x, y) => x - y);
+    const base = nbh[Math.floor(nbh.length / 2)];
+    if (medRow[b] - base >= 8 && medRow[b] >= medRow[b - 1] && medRow[b] >= medRow[b + 1]) { let pers = 0; for (let c = 0; c < cols; c++) if (S[c * nb + b] > base + 6) pers++; if (pers / cols >= 0.8) tones.push(b * fres / 1000); }
+  }
+  const merged = []; for (const t of tones) if (!merged.length || t - merged[merged.length - 1] > 0.3) merged.push(t);
+  return { S, cols, nb, sr: h.sr, dur: h.n / h.sr, tones: merged.slice(0, 6) };
+}
+
+// ---------------------------------------------------------------- clasificación de archivos
+function classify(name, rel) {
+  const n = name, p = rel || name; let m;
+  if ((m = /^(.*)_(\d{8})_resultante\.wav$/i.exec(n))) return { kind: "wav", site: m[1], day: m[2] };
+  if (/\.wav$/i.test(n)) return { kind: "wavRaw" };
+  if ((m = /^(.*)_(\d{8})\.npy$/i.exec(n))) return { kind: "npyDia", site: m[1], day: m[2] };
+  if ((m = /^(.*)\.npy$/i.exec(n))) return { kind: "npySitio", site: m[1] };
+  if (/\.birdnet\.selection\.table\.txt$/i.test(n)) return { kind: "bnSel" };
+  if (/\.birdnet\.results\.(csv|txt)$/i.test(n)) return { kind: "bnFile" };
+  if (/\.list\.txt$/i.test(n)) return { kind: "bnList" };
+  if (/selectiontable.*\.txt$/i.test(n) || /combinedtable.*\.(txt|csv)$/i.test(n)) return { kind: "bnTable" };
+  if (/^meta_datos.*\.csv$/i.test(n)) return { kind: "meta" };
+  if (/^resultados_archivos.*\.csv$/i.test(n)) return { kind: "sonArch" };
+  if (/^resultados_(ventanas|sitios)|^validacion|^indice_recortes/i.test(n)) return null;
+  if (/^errores.*\.txt$/i.test(n)) return { kind: "errores" };
+  if (/\.(csv|tsv|txt)$/i.test(n)) return { kind: "csv?" };
+  return null;
+}
+// distingue los CSV por su encabezado
+function sniffCsv(head) {
+  const h = head.split(/\r?\n/)[0].toLowerCase();
+  if ((/scientific.?name|common.?name|species/.test(h)) && /confidence|score/.test(h)) return "bnCsv";
+  if (/\b(a|h1)\b/.test(h.replace(/[;\t]/g, ",")) && /fecha/.test(h) && /hora/.test(h) && /(carpeta|punto_muestreo)/.test(h)) return "sonArch";
+  if (/(especie|species|scientific)/.test(h) && /(umbral|threshold)/.test(h)) return "umbrales";
+  if (/(especie|species|scientific)/.test(h) && /(habitat|hábitat|clase|cobertura)/.test(h)) return "indicadoras";
+  if (/(carpeta|sitio|site)/.test(h) && /(rio|río|grupo|\bg\b|tratamiento|bosque|region)/.test(h)) return "sitesCsv";
+  return "otro";
+}
+
+// ---------------------------------------------------------------- BirdNET en cualquier formato
+// -> [{site, parent, file, conf, sci, com, start}]
+function birdnetFromTable(txt, ctx = {}) {
+  const t = parseDelim(txt), out = []; if (!t.cols.length) return out;
+  const c = t.cols;
+  const cF = findCol(c, /^file$/i, /^begin path$/i, /^begin file$/i, /^archivo$/i, /^filepath$/i, /^path$/i);
+  const cS = findCol(c, /^scientific.?name$/i, /^scientific$/i, /^species$/i, /^especie$/i);
+  const cC = findCol(c, /^common.?name$/i, /^nombre.?com[uú]n$/i);
+  const cL = findCol(c, /^label$/i);
+  const cQ = findCol(c, /^confidence$/i, /^score$/i, /^confianza$/i);
+  const cT = findCol(c, /^start \(s\)$/i, /^begin time \(s\)$/i, /^start$/i, /^inicio/i);
+  const cCode = findCol(c, /^species code$/i);
+  const cSite = findCol(c, /^sitio$/i, /^site$/i), cRio = findCol(c, /^r[ií]o$/i, /^river$/i);
+  if (!cQ || (!cS && !cC && !cL)) return out;
+  for (const r of t.rows) {
+    let sci = cS ? r[cS] : "", com = cC ? r[cC] : "";
+    if (!sci && cL && r[cL]) { const [a, b] = String(r[cL]).split("_"); sci = a; com = com || b || ""; }
+    if (/^(nocall|noise|human|engine|dog|gun|siren|power tools|fireworks|environmental)/i.test(com || sci)) continue;
+    const p = splitPath(cF ? r[cF] : ctx.path || "");
+    out.push({ site: cSite ? r[cSite] : (ctx.site || p.site), parent: cRio ? r[cRio] : (ctx.parent || p.parent), file: cF ? p.file : (ctx.file || p.file), conf: num(r[cQ]), sci: (sci || "").trim(), com: (com || "").trim(), code: cCode ? r[cCode] : "", start: cT ? num(r[cT]) : NaN });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- esfuerzo
+function effortSummary(recsBySite, minDayFrac = 0.8) {
+  const out = new Map();
+  for (const [s, recs0] of recsBySite) {
+    const recs = recs0.filter(r => r.t).sort((a, b) => a.t - b.t); if (!recs.length) continue;
+    const diffs = []; for (let i = 1; i < recs.length; i++) { const d = (recs[i].t - recs[i - 1].t) / 60000; if (d > 0) diffs.push(d); }
+    const step = median(diffs) || 30;
+    const perDay = new Map(); for (const r of recs) { const k = dayKey(r.t); perDay.set(k, (perDay.get(k) || 0) + 1); }
+    const expect = Math.max(1, Math.round(Math.min(1440 / step, Math.max(...perDay.values()))));
+    const complete = [...perDay.entries()].filter(([, n]) => n >= minDayFrac * expect).map(([k]) => k);
+    const gaps = []; for (let i = 1; i < recs.length; i++) { const d = (recs[i].t - recs[i - 1].t) / 60000; if (d > step * 2.5 && d > 90) gaps.push({ a: recs[i - 1].t, b: recs[i].t, h: d / 60 }); }
+    out.set(s, { n: recs.length, t0: recs[0].t, t1: recs[recs.length - 1].t, step, perDay, days: perDay.size, complete, expect, gaps, files: recs.map(r => r.file).filter(Boolean) });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- aves
+function rarefy(q, T, t) { if (t >= T) return q.filter(x => x > 0).length; const lT = lgamma(T + 1) - lgamma(t + 1) - lgamma(T - t + 1); let s = 0; for (const x of q) { if (x <= 0) continue; if (T - x < t) { s += 1; continue; } s += 1 - Math.exp(lgamma(T - x + 1) - lgamma(t + 1) - lgamma(T - x - t + 1) - lT); } return s; }
+function chao2(q, T) { const S = q.filter(x => x > 0).length, Q1 = q.filter(x => x === 1).length, Q2 = q.filter(x => x === 2).length; const k = T > 1 ? (T - 1) / T : 1; return S + k * Q1 * (Q1 - 1) / (2 * (Q2 + 1)); }
+function avesAnalysis(det, effort, sites, P) {
+  // det: [{s, fk, file, conf, sci, com, t}]
+  const thr = sp => P.umbrales?.get(norm(sp)) ?? P.conf;
+  const kept = det.filter(d => d.conf >= thr(d.sci));
+  const allSpp = [...new Set(kept.map(d => d.sci))].sort();
+  const res = { total: det.length, kept: kept.length, allSpp, sites: [], conf: P.conf, nUmbrales: P.umbrales?.size || 0 };
+  const hourHist = new Array(24).fill(0); for (const d of kept) if (d.t) hourHist[d.t.getHours()]++;
+  res.hourHist = hourHist;
+  for (const s of sites) {
+    const ds = kept.filter(d => d.s === s), all = det.filter(d => d.s === s); if (!all.length && !effort.get(s)) continue;
+    let files = effort.get(s)?.files?.map(fileKey) || [], effSrc = effort.get(s)?.src || "";
+    if (!files.length) { files = [...new Set(all.map(d => d.fk))]; effSrc = "solo grabaciones con detección"; }
+    files = [...new Set(files)]; const fi = new Map(files.map((f, i) => [f, i]));
+    const spp = [...new Set(ds.map(d => d.sci))].sort(), si = new Map(spp.map((x, i) => [x, i]));
+    const A = Array.from({ length: files.length }, () => new Uint8Array(spp.length)); let lost = 0;
+    for (const d of ds) { const i = fi.get(d.fk); if (i == null) { lost++; continue; } A[i][si.get(d.sci)] = 1; }
+    const q = spp.map((_, j) => A.reduce((a, r) => a + r[j], 0)), T = files.length;
+    const counts = spp.map(sp => ds.filter(d => d.sci === sp).length);
+    const top = spp.map((sp, j) => [sp, q[j]]).sort((a, b) => b[1] - a[1]);
+    const withBirds = A.filter(r => r.some(v => v)).length;
+    res.sites.push({ s, T, q, spp, counts, det: ds.length, detAll: all.length, withBirds, chao2: chao2(q, T), top, lost, effSrc, cov: spp.length ? spp.length / Math.max(spp.length, chao2(q, T)) : 1 });
+  }
+  const Ts = res.sites.map(x => x.T).filter(x => x > 0); res.minT = Ts.length ? Math.min(...Ts) : 0;
+  for (const x of res.sites) x.rT = rarefy(x.q, x.T, res.minT);
+  // por río: esfuerzo común del río
+  const byR = new Map(); for (const x of res.sites) { const k = x.s.rio || "—"; if (!byR.has(k)) byR.set(k, []); byR.get(k).push(x); }
+  res.rivers = [...byR.entries()].map(([name, a]) => { const minT = Math.min(...a.map(x => x.T)); for (const x of a) x.rRiv = rarefy(x.q, x.T, minT); const g = k => mean(a.filter(x => x.s.grupo === k).map(x => x.rRiv)); return { name, minT, sites: a, ref: g("REF"), int: g("INT") }; });
+  // curvas de rarefacción
+  for (const x of res.sites) { const pts = []; const n = Math.min(60, x.T); for (let k = 1; k <= n; k++) { const t = Math.max(1, Math.round(k * x.T / n)); pts.push([t, rarefy(x.q, x.T, t)]); } x.curve = pts; }
+  // matriz especie × sitio (grabaciones con detección)
+  res.matrix = allSpp.map(sp => res.sites.map(x => { const j = x.spp.indexOf(sp); return j < 0 ? 0 : x.q[j]; }));
+  // sensibilidad al umbral
+  res.sens = [0.1, 0.3, 0.5, 0.7, 0.9].map(u => ({ u, r: res.sites.map(x => new Set(det.filter(d => d.s === x.s && d.conf >= u).map(d => d.sci)).size) }));
+  // brecha de riqueza REF − INT (rarefacción por río)
+  res.gap = gapTest(res.sites.map(x => ({ rio: x.s.rio, g: x.s.grupo, v: x.rRiv })), P.nperm, 3);
+  return res;
+}
+// muestra estratificada para validar BirdNET (Wood y Kahl 2024): por especie, por tramos de confianza
+function validationSample(det, perBin = 5, seed = 7) {
+  const R = rng(seed), bins = [[0.1, 0.3], [0.3, 0.5], [0.5, 0.7], [0.7, 0.9], [0.9, 1.01]], out = [];
+  const bySp = new Map(); for (const d of det) { if (!bySp.has(d.sci)) bySp.set(d.sci, []); bySp.get(d.sci).push(d); }
+  for (const [sp, a] of [...bySp.entries()].sort((x, y) => y[1].length - x[1].length)) for (const [lo, hi] of bins) {
+    const c = a.filter(d => d.conf >= lo && d.conf < hi); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
+    for (const d of c.slice(0, perBin)) out.push({ especie: sp, nombre_comun: d.com, sitio: d.s.name, rio: d.s.rio, archivo: d.file, inicio_s: isFinite(d.start) ? d.start : "", confianza: d.conf, tramo: `${lo.toFixed(1)}–${Math.min(1, hi).toFixed(1)}`, verificado: "" });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- PACC (aves de cobertura cerrada)
+function paccAnalysis(det, effort, sites, P) {
+  const C = P.cerrado.map(norm), O = P.abierto.map(norm), SP = [...P.cerrado, ...P.abierto], NC = C.length, keys = [...C, ...O];
+  const rows = [];
+  for (const s of sites) {
+    const ds = det.filter(d => d.s === s && d.conf >= P.paccConf); const allS = det.filter(d => d.s === s);
+    if (!allS.length) continue;
+    const e = effort.get(s); let dias = P.paccDiasCompletos && e?.complete?.length ? e.complete.length : e?.days || 0, diasSrc = e ? (P.paccDiasCompletos && e.complete?.length ? "días completos" : "días con grabaciones") : "";
+    if (!dias) { dias = new Set(allS.filter(d => d.t).map(d => dayKey(d.t))).size || 1; diasSrc = "días con detecciones"; }
+    const n = keys.map(k => ds.filter(d => norm(d.sci) === k).length);
+    rows.push({ s, dias, diasSrc, n });
+  }
+  if (!rows.length) return null;
+  const topes = keys.map((_, i) => { const v = rows.map(r => r.n[i] / r.dias).filter(x => x > 0); return v.length ? quantile(v, 0.9) : 0; });
+  for (const r of rows) {
+    const rate = r.n.map((x, i) => x / r.dias), cap = rate.map((x, i) => Math.min(x, topes[i] || x)), L = cap.map(x => Math.log1p(x));
+    const lc = L.slice(0, NC).reduce((a, b) => a + b, 0), lt = L.reduce((a, b) => a + b, 0);
+    r.sc = r.n.slice(0, NC).filter(x => x > 0).length; r.sa = r.n.slice(NC).filter(x => x > 0).length;
+    r.det = r.n.reduce((a, b) => a + b, 0);
+    r.plog = lt > 0 ? lc / lt : null; r.ppres = r.sc + r.sa > 0 ? r.sc / (r.sc + r.sa) : null;
+    r.v = r.plog == null ? null : 0.5 * r.plog + 0.5 * r.ppres;
+    r.conf = r.sc + r.sa < 3 ? "baja" : r.det < 20 ? "media" : "alta";
+  }
+  return finishIndicator(rows, P, { SP, NC, topes });
+}
+// ---------------------------------------------------------------- PICC (insectos de cobertura cerrada)
+function inPeriod(k, h, P) { return SON_DIA.has(k) ? (h >= P.dia0 && h <= P.dia1) : (h >= P.noche0 || h <= P.noche1); }
+function piccAnalysis(arch, sites, P) {
+  // arch: [{s, day, hour, v:{A:..}}]
+  const keys = [...P.sonCerrado, ...P.sonAbierto], all = SONOTIPOS.filter(k => arch.some(a => a.v[k] != null));
+  const bySite = new Map(); for (const a of arch) { if (!bySite.has(a.s)) bySite.set(a.s, []); bySite.get(a.s).push(a); }
+  const rows = [], dailyBySite = new Map();
+  for (const s of sites) {
+    const a = bySite.get(s); if (!a) continue;
+    const byDay = new Map(); for (const x of a) { if (!byDay.has(x.day)) byDay.set(x.day, []); byDay.get(x.day).push(x); }
+    const days = [...byDay.entries()].filter(([, v]) => v.length >= P.minRecDia);
+    const daily = days.map(([d, v]) => { const o = { day: d }; for (const k of all) { const w = v.filter(x => inPeriod(k, x.hour, P) && x.v[k] != null); o[k] = w.length ? w.reduce((q, x) => q + x.v[k], 0) / w.length : null; } return o; });
+    dailyBySite.set(s, daily);
+    const rate = {}; for (const k of all) rate[k] = mean(daily.map(d => d[k]));
+    rows.push({ s, dias: daily.length, diasDesc: byDay.size - days.length, n: a.length, rate, daily });
+  }
+  if (!rows.length) return null;
+  const topes = {}; for (const k of all) topes[k] = quantile(rows.map(r => r.rate[k]).filter(x => x != null), 0.9) || 1e-9;
+  const val = rate => { const cap = k => rate[k] == null ? null : Math.min(rate[k] / Math.max(topes[k], 1e-9), 1); const c = mean(P.sonCerrado.map(cap)), o = mean(P.sonAbierto.map(cap)); return c == null || o == null || c + o === 0 ? null : c / (c + o); };
+  const R = rng(11);
+  for (const r of rows) {
+    r.v = r.dias ? val(r.rate) : null;
+    const bs = []; if (r.dias >= 2) for (let b = 0; b < 200; b++) { const smp = Array.from({ length: r.dias }, () => r.daily[Math.floor(R() * r.dias)]); const rt = {}; for (const k of keys) rt[k] = mean(smp.map(d => d[k])); const v = val(rt); if (v != null) bs.push(v); }
+    r.lo = bs.length ? quantile(bs, 0.025) : null; r.hi = bs.length ? quantile(bs, 0.975) : null;
+    r.conf = r.dias < 3 ? "baja" : (r.hi - r.lo > 0.25 ? "media" : "alta");
+    r.sinA = r.dias > 0 && P.sonAbierto.every(k => (r.rate[k] ?? 0) === 0);
+    if (r.sinA && P.retirarSinA) { r.retirada = true; r.v = r.lo = r.hi = null; r.conf = "retirada"; }
+  }
+  // perfil horario por grupo
+  const prof = {}; for (const k of all) { prof[k] = {}; for (const g of ["REF", "PAR", "INT", ""]) { const h = Array.from({ length: 24 }, () => []); for (const a of arch) if ((a.s.grupo || "") === g && a.v[k] != null) h[a.hour].push(a.v[k]); if (h.some(x => x.length)) prof[k][g || "—"] = h.map(x => mean(x)); } }
+  // tamizaje de sonotipos: REF vs INT dentro de río
+  const tam = all.map(k => { const t = gapTest(rows.map(r => ({ rio: r.s.rio, g: r.s.grupo, v: r.rate[k] })), P.nperm, 5); if (!t) return { k, t: null, clase: "sin REF/INT" }; const fr = t.refMayor / t.nRios; return { k, t, clase: t.p < 0.05 && t.gap > 0 && fr >= 0.75 ? "cerrado" : t.p < 0.05 && t.gap < 0 && fr <= 0.25 ? "abierto" : "neutro" }; });
+  const out = finishIndicator(rows, P, { topes }); out.prof = prof; out.tam = tam; out.sonotipos = all;
+  return out;
+}
+function finishIndicator(rows, P, extra) {
+  const meta = median(rows.filter(r => r.s.grupo === "REF" && r.v != null).map(r => r.v));
+  for (const r of rows) r.avance = meta && r.v != null ? 100 * r.v / meta : null;
+  const bos = rows.map(r => num(r.s.bosque));
+  const rho = spearman(bos, rows.map(r => r.v));
+  const gap = gapTest(rows.map(r => ({ rio: r.s.rio, g: r.s.grupo, v: r.v })), P.nperm, 9);
+  return { rows, meta, rho, gap, ...extra };
+}
+
+// ---------------------------------------------------------------- huella acústica
+function bray(a, b) { let num = 0, den = 0; for (let i = 0; i < a.length; i++) { num += Math.abs(a[i] - b[i]); den += a[i] + b[i]; } return den > 0 ? num / den : 0; }
+function flatPos(M) { const v = []; for (const r of M) for (const x of r) v.push(isFinite(x) && x > 0 ? x : 0); return v; }
+function wisconsin(X) { const n = X.length, p = X[0].length, cm = new Float64Array(p); for (const r of X) for (let j = 0; j < p; j++) cm[j] = Math.max(cm[j], r[j]); return X.map(r => { const y = r.map((x, j) => cm[j] > 0 ? x / cm[j] : 0), s = y.reduce((a, b) => a + b, 0); return y.map(x => s > 0 ? x / s : 0); }); }
+function distMatrix(X) { const n = X.length, D = Array.from({ length: n }, () => new Float64Array(n)); for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) D[i][j] = D[j][i] = bray(X[i], X[j]); return D; }
+function pcoa2(D, seed = 1) {
+  const n = D.length, B = Array.from({ length: n }, () => new Float64Array(n)); const rm = new Float64Array(n); let gm = 0;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = -0.5 * D[i][j] * D[i][j]; B[i][j] = v; rm[i] += v / n; gm += v / (n * n); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) B[i][j] = B[i][j] - rm[i] - rm[j] + gm;
+  const R = rng(seed), vecs = [], vals = [];
+  for (let k = 0; k < 2; k++) {
+    let v = Float64Array.from({ length: n }, () => R() - 0.5), lam = 0;
+    for (let it = 0; it < 300; it++) { const w = new Float64Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < n; j++) s += B[i][j] * v[j]; w[i] = s; } for (const [u, l] of vecs.map((u, q) => [u, vals[q]])) { let d = 0; for (let i = 0; i < n; i++) d += u[i] * v[i]; for (let i = 0; i < n; i++) w[i] -= l * d * u[i]; } let nn = 0; for (const x of w) nn += x * x; nn = Math.sqrt(nn) || 1; lam = nn; for (let i = 0; i < n; i++) v[i] = w[i] / nn; }
+    vecs.push(v); vals.push(lam);
+  }
+  return Array.from({ length: n }, (_, i) => [vecs[0][i] * Math.sqrt(Math.max(vals[0], 0)), vecs[1][i] * Math.sqrt(Math.max(vals[1], 0))]);
+}
+function isoReg(y, w) { const n = y.length, v = [], ww = [], cnt = []; for (let i = 0; i < n; i++) { v.push(y[i]); ww.push(w ? w[i] : 1); cnt.push(1); while (v.length > 1 && v[v.length - 2] > v[v.length - 1]) { const a = v.pop(), wa = ww.pop(), ca = cnt.pop(); const b = v.pop(), wb = ww.pop(), cb = cnt.pop(); v.push((a * wa + b * wb) / (wa + wb)); ww.push(wa + wb); cnt.push(ca + cb); } } const out = []; v.forEach((x, i) => { for (let k = 0; k < cnt[i]; k++) out.push(x); }); return out; }
+function nmds(D, { tries = 4, iters = 300, seed = 1 } = {}) {
+  const n = D.length; if (n < 3) return null;
+  const pairs = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) pairs.push([i, j, D[i][j]]);
+  pairs.sort((a, b) => a[2] - b[2]);
+  let best = null;
+  for (let t = 0; t < tries; t++) {
+    let X = t === 0 ? pcoa2(D, seed) : (() => { const R = rng(seed + t * 17); return Array.from({ length: n }, () => [R() - 0.5, R() - 0.5]); })();
+    let stress = 1;
+    for (let it = 0; it < iters; it++) {
+      const d = pairs.map(([i, j]) => Math.hypot(X[i][0] - X[j][0], X[i][1] - X[j][1]));
+      const dh = isoReg(d);
+      let s1 = 0, s2 = 0; for (let k = 0; k < d.length; k++) { s1 += (d[k] - dh[k]) ** 2; s2 += d[k] * d[k]; }
+      const ns = Math.sqrt(s1 / (s2 || 1)); if (Math.abs(stress - ns) < 1e-7) { stress = ns; break; } stress = ns;
+      // Guttman (SMACOF) con disparidades
+      const Bx = Array.from({ length: n }, () => [0, 0]);
+      for (let k = 0; k < pairs.length; k++) { const [i, j] = pairs[k]; if (d[k] < 1e-12) continue; const r = dh[k] / d[k]; Bx[i][0] -= r * (X[i][0] - X[j][0]) * -1; Bx[i][1] -= r * (X[i][1] - X[j][1]) * -1; Bx[j][0] -= r * (X[j][0] - X[i][0]) * -1; Bx[j][1] -= r * (X[j][1] - X[i][1]) * -1; }
+      X = Bx.map(p => [p[0] / n, p[1] / n]);
+      const sc = Math.sqrt(X.reduce((a, p) => a + p[0] ** 2 + p[1] ** 2, 0) / n) || 1; X = X.map(p => [p[0] / sc, p[1] / sc]);
+    }
+    if (!best || stress < best.stress) best = { X, stress };
+  }
+  // centrar y rotar a componentes principales
+  const mx = best.X.reduce((a, p) => a + p[0], 0) / n, my = best.X.reduce((a, p) => a + p[1], 0) / n; let X = best.X.map(p => [p[0] - mx, p[1] - my]);
+  let sxx = 0, syy = 0, sxy = 0; for (const [a, b] of X) { sxx += a * a; syy += b * b; sxy += a * b; } const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), c = Math.cos(th), s = Math.sin(th);
+  X = X.map(([a, b]) => [a * c + b * s, -a * s + b * c]);
+  return { X, stress: best.stress };
+}
+function permanova(D, lab, nperm = 999, seed = 1, strata = null) {
+  const n = D.length, G = [...new Set(lab)]; if (G.length < 2 || n <= G.length) return null;
+  let sst = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) sst += D[i][j] ** 2; sst /= n;
+  const ssw = L => { const m = new Map(); L.forEach((g, i) => { if (!m.has(g)) m.set(g, []); m.get(g).push(i); }); let s = 0; for (const ix of m.values()) { let t = 0; for (let a = 0; a < ix.length; a++) for (let b = a + 1; b < ix.length; b++) t += D[ix[a]][ix[b]] ** 2; s += t / ix.length; } return s; };
+  const a = G.length, F = L => { const w = ssw(L); return ((sst - w) / (a - 1)) / (w / (n - a)); };
+  const f0 = F(lab), R0 = (sst - ssw(lab)) / sst, R = rng(seed); let ge = 0;
+  const groups = strata ? (() => { const m = new Map(); strata.forEach((s, i) => { if (!m.has(s)) m.set(s, []); m.get(s).push(i); }); return [...m.values()]; })() : [Array.from({ length: n }, (_, i) => i)];
+  for (let p = 0; p < nperm; p++) { const L = lab.slice(); for (const ix of groups) { const v = ix.map(i => lab[i]); for (let i = v.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; } ix.forEach((i, k) => L[i] = v[k]); } if (F(L) >= f0 - 1e-12) ge++; }
+  return { F: f0, R2: R0, p: (ge + 1) / (nperm + 1), n, a };
+}
+function permdisp(D, lab, nperm = 999, seed = 2) {
+  const n = D.length, G = [...new Set(lab)]; if (G.length < 2) return null;
+  const idx = new Map(); lab.forEach((g, i) => { if (!idx.has(g)) idx.set(g, []); idx.get(g).push(i); });
+  const z = new Float64Array(n);
+  for (const ix of idx.values()) { const m = ix.length; let tot = 0; for (const j of ix) for (const k of ix) tot += D[j][k] ** 2; for (const i of ix) { let s = 0; for (const j of ix) s += D[i][j] ** 2; z[i] = Math.sqrt(Math.max(0, s / m - tot / (2 * m * m))); } }
+  const F = L => { const m = new Map(); L.forEach((g, i) => { if (!m.has(g)) m.set(g, []); m.get(g).push(z[i]); }); const gm = z.reduce((a, b) => a + b, 0) / n; let ssa = 0, ssw = 0; for (const v of m.values()) { const mu = v.reduce((a, b) => a + b, 0) / v.length; ssa += v.length * (mu - gm) ** 2; for (const x of v) ssw += (x - mu) ** 2; } return (ssa / (m.size - 1)) / (ssw / (n - m.size) || 1e-12); };
+  const f0 = F(lab), R = rng(seed); let ge = 0; for (let p = 0; p < nperm; p++) { const L = lab.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } if (F(L) >= f0 - 1e-12) ge++; }
+  const disp = {}; for (const [g, ix] of idx) disp[g] = mean(ix.map(i => z[i]));
+  return { F: f0, p: (ge + 1) / (nperm + 1), disp };
+}
+function huellaFeatures(M, P) {
+  const r = M.length, c = M[0].length, fmax = P.huellaFmax || 24; let tot = 0, dia = 0, noche = 0, alto = 0; const byH = new Float64Array(c);
+  for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) { const v = Math.max(0, M[i][j] || 0); tot += v; byH[j] += v; const h = j * 24 / c; if (h >= 8 && h < 17) dia += v; if (h >= 19 || h < 5) noche += v; if ((i + 0.5) / r * fmax > 12) alto += v; }
+  let pk = 0; for (let j = 1; j < c; j++) if (byH[j] > byH[pk]) pk = j;
+  return { dia: tot ? 100 * dia / tot : 0, noche: tot ? 100 * noche / tot : 0, alto: tot ? 100 * alto / tot : 0, peak: Math.floor(pk * 24 / c) };
+}
+function huellaAnalysis(dia, sitio, sites, P) {
+  // dia: [{s, day, M}], sitio: [{s, M}]
+  const valid = dia.filter(d => d.M.some(r => r.some(x => x > 0)));
+  const invalid = dia.filter(d => !valid.includes(d));
+  const meanM = list => { const r = list[0].length, c = list[0][0].length; const out = Array.from({ length: r }, () => new Float64Array(c)); for (const M of list) for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) out[i][j] += Math.max(0, M[i][j] || 0) / list.length; return out; };
+  const bySite = [];
+  for (const s of sites) { const own = sitio.find(x => x.s === s), days = valid.filter(d => d.s === s); if (own) bySite.push({ s, M: own.M, from: "archivo", nd: days.length }); else if (days.length) bySite.push({ s, M: meanM(days.map(d => d.M)), from: "promedio", nd: days.length }); }
+  for (const h of bySite) h.f = huellaFeatures(h.M, P);
+  const shape = bySite[0] ? [bySite[0].M.length, bySite[0].M[0].length] : null;
+  const grp = {}; for (const g of ["REF", "PAR", "INT"]) { const a = bySite.filter(h => h.s.grupo === g && h.M.length === shape?.[0]); if (a.length) grp[g] = { M: meanM(a.map(h => h.M)), n: a.length }; }
+  for (const g in grp) grp[g].f = huellaFeatures(grp[g].M, P);
+  // unidades del NMDS
+  const useDays = valid.length >= 6 && valid.length <= P.maxDiasNmds && new Set(valid.map(d => d.s)).size >= 2;
+  const U = (useDays ? valid.map(d => ({ s: d.s, day: d.day, M: d.M })) : bySite.map(h => ({ s: h.s, M: h.M }))).filter(u => u.M.length === shape?.[0] && u.M[0].length === shape?.[1]);
+  const out = { valid, invalid, bySite, grp, shape, units: useDays ? "días" : "sitios", U, tests: [] };
+  if (U.length >= 4) {
+    const X = wisconsin(U.map(u => flatPos(u.M).map(Math.sqrt))), D = distMatrix(X);
+    out.D = D; out.nmds = nmds(D, { tries: U.length > 150 ? 2 : 4, iters: U.length > 150 ? 150 : 300 });
+    const site = U.map(u => u.s.id), grpL = U.map(u => u.s.grupo || "—"), rio = U.map(u => u.s.rio || "—");
+    if (useDays && new Set(site).size >= 2) { const t = permanova(D, site, P.nperm, 1); if (t) out.tests.push({ name: "Sitio", desc: `${new Set(site).size} sitios, ${U.length} días`, ...t }); }
+    const ix = U.map((_, k) => k).filter(k => grpL[k] === "REF" || grpL[k] === "INT");
+    if (new Set(ix.map(k => grpL[k])).size === 2 && ix.length >= 4) { const sub = ix.map(a => ix.map(b => D[a][b])); const t = permanova(sub, ix.map(k => grpL[k]), P.nperm, 3, ix.map(k => rio[k])); if (t) out.tests.push({ name: "Referencia frente a intervención", desc: "permutaciones dentro de cada río", ...t }); }
+    if (new Set(rio).size >= 2) { const t = permanova(D, rio, P.nperm, 5); if (t) out.tests.push({ name: "Río o región", desc: `${new Set(rio).size} grupos`, ...t }); }
+    const pdL = useDays && !Object.keys(grp).length ? site : grpL; const pd = permdisp(D, pdL, P.nperm); if (pd) out.tests.push({ name: "PERMDISP", desc: pdL === site ? "dispersión entre sitios" : "dispersión entre grupos", F: pd.F, p: pd.p, R2: null, disp: pd.disp });
+  }
+  if (bySite.length >= 2) {
+    out.bc = distMatrix(bySite.map(h => flatPos(h.M)));
+    // distancia de cada sitio a las referencias de su río
+    bySite.forEach((h, i) => { const refs = bySite.map((x, j) => j).filter(j => j !== i && bySite[j].s.grupo === "REF" && (bySite[j].s.rio || "—") === (h.s.rio || "—")); h.dRef = refs.length ? mean(refs.map(j => out.bc[i][j])) : null; });
+  }
+  return out;
+}
+
+return { SONOTIPOS, SON_NOMBRE, SON_DIA, PACC_CERRADO, PACC_ABIERTO, norm, canon, treatOf, sensorOf, normGroup, prettyRegion, splitPath, stampOf, dayKey, parseDay, fileKey, num, parseDelim, findCol, rng, mean, median, quantile, spearman, auc, gapTest, makeRegistry, parseNpy, parseWavHeader, spectrogram, classify, sniffCsv, birdnetFromTable, effortSummary, rarefy, chao2, avesAnalysis, validationSample, paccAnalysis, piccAnalysis, inPeriod, huellaAnalysis, nmds, permanova, permdisp, bray, tPval };
+})();
+if (typeof module !== "undefined") module.exports = BAC;
+</script>
+<script>// ====================================================================
+// BAC · figuras en canvas (fondo blanco, listas para el informe)
+// ====================================================================
+const FIG = (() => {
+const FONT = "Poppins, 'Segoe UI', system-ui, sans-serif";
+const INK = "#15281F", MUTED = "#5a7466", GRID = "#e3e9e5", LINE = "#c9d6ce";
+const GRP = { REF: { n: "Referencia", c: "#1C5E3F" }, PAR: { n: "Parche", c: "#C98A00" }, INT: { n: "Intervención", c: "#D55E00" } };
+const PAL = ["#2A78B5", "#E69F00", "#009E73", "#CC79A7", "#D55E00", "#56B4E9", "#8C6D31", "#7A3B8F", "#1C5E3F", "#999999", "#B22222", "#4B8B3B"];
+const fmtN = (x, d = 2) => (x == null || !isFinite(x)) ? "–" : Number(x).toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });
+function lut(stops) { const a = []; const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; for (let i = 0; i < 256; i++) { const t = i / 255; let k = 0; while (k < stops.length - 2 && t > stops[k + 1][0]) k++; const [t0, c0] = stops[k], [t1, c1] = stops[k + 1], u = (t - t0) / (t1 - t0), A = hex(c0), B = hex(c1); a.push(A.map((v, j) => Math.round(v + (B[j] - v) * Math.min(1, Math.max(0, u))))); } return a; }
+const MAGMA = lut([[0, "#000004"], [0.13, "#1c1044"], [0.25, "#4f127b"], [0.38, "#812581"], [0.5, "#b5367a"], [0.63, "#e55064"], [0.75, "#fb8761"], [0.88, "#fec287"], [1, "#fcfdbf"]]);
+const VIRIDIS = lut([[0, "#440154"], [0.25, "#3b528b"], [0.5, "#21918c"], [0.75, "#5ec962"], [1, "#fde725"]]);
+const GREENS = lut([[0, "#f3f6f4"], [0.35, "#a9d3b8"], [0.7, "#3f8f63"], [1, "#123f2a"]]);
+const DIVERG = lut([[0, "#2166ac"], [0.5, "#f7f7f7"], [1, "#b2182b"]]);
+
+function canvas(w, h) { const c = document.createElement("canvas"); c.width = w * 2; c.height = h * 2; c.dataset.w = w; c.dataset.h = h; const g = c.getContext("2d"); g.scale(2, 2); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.textBaseline = "middle"; g.font = `12px ${FONT}`; g.lineJoin = "round"; return [c, g]; }
+function nice(lo, hi, n = 5) { if (!isFinite(lo) || !isFinite(hi)) return [0, 1]; if (lo === hi) { hi = lo + 1; } const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))), r = step0 / mag, step = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * mag; const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6; v += step) out.push(+v.toFixed(10)); return out; }
+function text(g, s, x, y, { size = 12, color = INK, align = "left", weight = 400, base = "middle", rot = 0, italic = false } = {}) { g.save(); g.fillStyle = color; g.font = `${italic ? "italic " : ""}${weight} ${size}px ${FONT}`; g.textAlign = align; g.textBaseline = base; g.translate(x, y); if (rot) g.rotate(rot); g.fillText(s, 0, 0); g.restore(); }
+function trunc(g, s, w, size = 12) { g.font = `${size}px ${FONT}`; if (g.measureText(s).width <= w) return s; while (s.length > 2 && g.measureText(s + "…").width > w) s = s.slice(0, -1); return s + "…"; }
+// ejes cartesianos
+function axes(g, box, xr, yr, { xlab = "", ylab = "", xt = null, yt = null, xfmt = v => fmtN(v, Math.abs(v) < 10 && v % 1 ? 1 : 0), yfmt = null, gridY = true, gridX = false } = {}) {
+  const [x0, y0, w, h] = box, sx = v => x0 + (v - xr[0]) / (xr[1] - xr[0]) * w, sy = v => y0 + h - (v - yr[0]) / (yr[1] - yr[0]) * h;
+  const YT = yt || nice(yr[0], yr[1], 5), XT = xt || nice(xr[0], xr[1], 6);
+  const yd = YT.some(v => v % 1) ? Math.max(1, ...YT.map(v => (String(v).split(".")[1] || "").length)) : 0;
+  yfmt = yfmt || (v => fmtN(v, Math.min(yd, 2)));
+  g.lineWidth = 1;
+  for (const v of YT) { if (v < yr[0] - 1e-9 || v > yr[1] + 1e-9) continue; if (gridY) { g.strokeStyle = GRID; g.beginPath(); g.moveTo(x0, sy(v)); g.lineTo(x0 + w, sy(v)); g.stroke(); } text(g, yfmt(v), x0 - 6, sy(v), { size: 11, color: MUTED, align: "right" }); }
+  for (const v of XT) { const xv = typeof v === "object" ? v.v : v, lab = typeof v === "object" ? v.l : xfmt(v); if (xv < xr[0] - 1e-9 || xv > xr[1] + 1e-9) continue; if (gridX) { g.strokeStyle = GRID; g.beginPath(); g.moveTo(sx(xv), y0); g.lineTo(sx(xv), y0 + h); g.stroke(); } text(g, lab, sx(xv), y0 + h + 12, { size: 11, color: MUTED, align: "center" }); }
+  g.strokeStyle = LINE; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0, y0 + h); g.lineTo(x0 + w, y0 + h); g.stroke();
+  if (xlab) text(g, xlab, x0 + w / 2, y0 + h + 32, { size: 12, color: INK, align: "center" });
+  if (ylab) text(g, ylab, x0 - 46, y0 + h / 2, { size: 12, color: INK, align: "center", rot: -Math.PI / 2 });
+  return { sx, sy };
+}
+function legend(g, items, x, y, maxW) { let cx = x, cy = y; for (const it of items) { g.font = `12px ${FONT}`; const w = 22 + g.measureText(it.l).width + 16; if (cx + w > x + maxW && cx > x) { cx = x; cy += 18; } g.fillStyle = it.c; if (it.line) { g.strokeStyle = it.c; g.lineWidth = 2.5; g.setLineDash(it.dash || []); g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 16, cy); g.stroke(); g.setLineDash([]); } else { g.beginPath(); g.arc(cx + 7, cy, 5, 0, 7); g.fill(); } text(g, it.l, cx + 22, cy, { size: 12 }); cx += w; } return cy + 18; }
+function colorbar(g, L, x, y, h, lo, hi, lab) { for (let i = 0; i < h; i++) { const c = L[Math.round(255 * (1 - i / h))]; g.fillStyle = `rgb(${c})`; g.fillRect(x, y + i, 12, 1.2); } g.strokeStyle = LINE; g.strokeRect(x, y, 12, h); text(g, fmtN(hi, 0), x + 16, y, { size: 10, color: MUTED }); text(g, fmtN(lo, 0), x + 16, y + h, { size: 10, color: MUTED }); if (lab) text(g, lab, x + 6, y + h + 14, { size: 10, color: MUTED, align: "center" }); }
+function labels(g, items, box) {
+  const placed = [], fits = r => r.x >= box[0] - 2 && r.x + r.w <= box[0] + box[2] + 60 && r.y >= box[1] - 4 && r.y + r.h <= box[1] + box[3] + 4;
+  const hit = r => placed.some(q => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h);
+  for (const it of items) { g.font = `${it.weight || 400} ${it.size || 10}px ${FONT}`; const w = g.measureText(it.t).width, h = (it.size || 10) + 2;
+    const opts = [[it.x + 7, it.y - h - 1], [it.x + 7, it.y + 2], [it.x - w - 7, it.y - h - 1], [it.x - w - 7, it.y + 2], [it.x - w / 2, it.y - h - 8], [it.x - w / 2, it.y + 8]];
+    for (const [x, y] of opts) { const r = { x, y, w, h }; if (fits(r) && !hit(r)) { placed.push(r); text(g, it.t, x, y + h / 2, { size: it.size || 10, color: it.color || MUTED, weight: it.weight || 400 }); break; } } }
+}
+const colorOf = (s, i, groups) => groups && s.grupo && GRP[s.grupo] ? GRP[s.grupo].c : PAL[i % PAL.length];
+
+// ---------- esfuerzo: sitios × días
+function effort(sites, E) {
+  const rows = sites.filter(s => E.get(s)); if (!rows.length) return null;
+  const allDays = new Set(); for (const s of rows) for (const k of E.get(s).perDay.keys()) allDays.add(k);
+  const days = [...allDays].sort(), d0 = BAC.parseDay(days[0]), d1 = BAC.parseDay(days[days.length - 1]);
+  const span = []; for (let d = new Date(d0); d <= d1; d.setDate(d.getDate() + 1)) span.push(BAC.dayKey(d)); if (span.length > 400) return null;
+  const left = 190, cw = Math.max(6, Math.min(22, Math.floor(820 / span.length))), ch = rows.length > 40 ? 12 : 18, W = left + cw * span.length + 70, H = 60 + ch * rows.length + 40;
+  const [c, g] = canvas(Math.max(W, 720), H);
+  rows.forEach((s, i) => { const e = E.get(s), y = 40 + i * ch; text(g, trunc(g, s.name, left - 34, ch > 12 ? 12 : 10), left - 26, y + ch / 2, { size: ch > 12 ? 12 : 10, align: "right" }); g.fillStyle = s.grupo && GRP[s.grupo] ? GRP[s.grupo].c : "#bbb"; g.fillRect(left - 18, y + 3, 8, ch - 6);
+    span.forEach((d, j) => { const n = e.perDay.get(d) || 0, f = Math.min(1, n / e.expect); g.fillStyle = n ? `rgb(${GREENS[Math.round(40 + 215 * f)]})` : "#f6f3ee"; g.fillRect(left + j * cw, y + 1, cw - 1, ch - 2); }); });
+  const every = Math.ceil(span.length / 14); span.forEach((d, j) => { if (j % every) return; const dt = BAC.parseDay(d); text(g, `${dt.getDate()}/${dt.getMonth() + 1}`, left + j * cw + cw / 2, 28, { size: 10, color: MUTED, align: "center" }); });
+  text(g, "Día", left, 12, { size: 11, color: MUTED });
+  const yb = 44 + ch * rows.length; for (let i = 0; i <= 4; i++) { g.fillStyle = i ? `rgb(${GREENS[Math.round(40 + 215 * i / 4)]})` : "#f6f3ee"; g.fillRect(left + i * 52, yb + 8, 50, 10); text(g, i ? `${i * 25} %` : "sin datos", left + i * 52 + 25, yb + 26, { size: 10, color: MUTED, align: "center" }); }
+  text(g, "grabaciones del día ÷ esperadas", left + 270, yb + 13, { size: 10, color: MUTED });
+  return c;
+}
+// ---------- espectrograma
+function spectro(sg, P, title) {
+  const W = 900, H = 330, box = [64, 34, 760, 240]; const [c, g] = canvas(W, H);
+  const fmax = sg.sr / 2000, img = g.createImageData(sg.cols, sg.nb), top = P.gain;
+  for (let col = 0; col < sg.cols; col++) for (let b = 0; b < sg.nb; b++) { let v = sg.S[col * sg.nb + b] + top; v = Math.max(0, Math.min(1, (v + P.range) / P.range)); const cc = MAGMA[Math.round(v * 255)], o = ((sg.nb - 1 - b) * sg.cols + col) * 4; img.data[o] = cc[0]; img.data[o + 1] = cc[1]; img.data[o + 2] = cc[2]; img.data[o + 3] = 255; }
+  const tmp = document.createElement("canvas"); tmp.width = sg.cols; tmp.height = sg.nb; tmp.getContext("2d").putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(tmp, box[0], box[1], box[2], box[3]);
+  const durH = sg.dur > 3600 * 2; const xr = [0, durH ? sg.dur / 3600 : sg.dur];
+  axes(g, box, xr, [0, fmax], { xlab: durH ? "Tiempo (h)" : "Tiempo (s)", ylab: "Frecuencia (kHz)", gridY: false });
+  for (const t of sg.tones) { const y = box[1] + box[3] - t / fmax * box[3]; g.strokeStyle = "#F2C100"; g.setLineDash([4, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(box[0] + box[2] + 2, y); g.lineTo(box[0] + box[2] + 14, y); g.stroke(); g.setLineDash([]); text(g, fmtN(t, 1), box[0] + box[2] + 16, y, { size: 10, color: "#8a6d00" }); }
+  colorbar(g, MAGMA, W - 40, box[1], box[3], -P.range, 0, "dB");
+  text(g, title, box[0], 16, { size: 13, weight: 600 });
+  return c;
+}
+// ---------- huellas en mosaico
+function huellas(panels, fmax, diff = false) {
+  const n = panels.length; if (!n) return null; const cols = Math.min(n, n > 6 ? 4 : 3), rows = Math.ceil(n / cols), pw = 250, ph = 150, W = 60 + cols * (pw + 26) + 40, H = 20 + rows * (ph + 60);
+  const [c, g] = canvas(W, H); let vmax = 0, vmin = Infinity;
+  for (const p of panels) for (const r of p.M) for (const x of r) if (isFinite(x)) { if (!p.diff) { vmax = Math.max(vmax, x); vmin = Math.min(vmin, Math.max(0, x)); } }
+  const dmax = Math.max(1e-9, ...panels.filter(p => p.diff).flatMap(p => p.M.flatMap(r => [...r].map(Math.abs))));
+  panels.forEach((p, k) => {
+    const ox = 60 + (k % cols) * (pw + 26), oy = 22 + Math.floor(k / cols) * (ph + 60), R = p.M.length, C = p.M[0].length, img = g.createImageData(C, R);
+    for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) { const x = p.M[i][j]; let cc; if (p.diff) cc = DIVERG[Math.round(255 * (0.5 + 0.5 * Math.max(-1, Math.min(1, x / dmax))))]; else cc = VIRIDIS[Math.round(255 * Math.max(0, Math.min(1, ((x > 0 ? x : 0) - vmin) / ((vmax - vmin) || 1))))]; const o = ((R - 1 - i) * C + j) * 4; img.data[o] = cc[0]; img.data[o + 1] = cc[1]; img.data[o + 2] = cc[2]; img.data[o + 3] = 255; }
+    const tmp = document.createElement("canvas"); tmp.width = C; tmp.height = R; tmp.getContext("2d").putImageData(img, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(tmp, ox, oy + 16, pw, ph);
+    text(g, trunc(g, p.t, pw, 12), ox, oy + 6, { size: 12, weight: 600 });
+    for (const hh of [0, 6, 12, 18, 24]) text(g, String(hh), ox + hh / 24 * pw, oy + ph + 26, { size: 10, color: MUTED, align: "center" });
+    for (const f of [0, fmax / 2, fmax]) text(g, fmtN(f, 0), ox - 5, oy + 16 + ph - f / fmax * ph, { size: 10, color: MUTED, align: "right" });
+    if (k % cols === 0) text(g, "kHz", ox - 36, oy + 16 + ph / 2, { size: 10, color: MUTED, align: "center", rot: -Math.PI / 2 });
+    text(g, "hora", ox + pw / 2, oy + ph + 40, { size: 10, color: MUTED, align: "center" });
+  });
+  return c;
+}
+// ---------- NMDS
+function nmds(H, groups) {
+  const W = 760, Hh = 520, box = [70, 30, 560, 430]; const [c, g] = canvas(W, Hh);
+  const X = H.nmds.X, xs = X.map(p => p[0]), ys = X.map(p => p[1]), pad = v => { const lo = Math.min(...v), hi = Math.max(...v), d = (hi - lo) * 0.08 || 0.1; return [lo - d, hi + d]; };
+  const { sx, sy } = axes(g, box, pad(xs), pad(ys), { xlab: "NMDS 1", ylab: "NMDS 2", gridX: true });
+  const sites = [...new Set(H.U.map(u => u.s))], col = s => colorOf(s, sites.indexOf(s), groups);
+  const rioSet = [...new Set(sites.map(s => s.rio || "—"))], shapes = ["circle", "square", "triangle", "diamond", "cross"];
+  const shp = s => groups && rioSet.length > 1 && rioSet.length <= 5 ? shapes[rioSet.indexOf(s.rio || "—")] : "circle";
+  const mark = (x, y, sh, r) => { g.beginPath(); if (sh === "square") g.rect(x - r, y - r, 2 * r, 2 * r); else if (sh === "triangle") { g.moveTo(x, y - r * 1.2); g.lineTo(x + r * 1.1, y + r * 0.8); g.lineTo(x - r * 1.1, y + r * 0.8); g.closePath(); } else if (sh === "diamond") { g.moveTo(x, y - r * 1.3); g.lineTo(x + r * 1.1, y); g.lineTo(x, y + r * 1.3); g.lineTo(x - r * 1.1, y); g.closePath(); } else if (sh === "cross") { g.rect(x - r, y - r / 3, 2 * r, 2 * r / 3); g.rect(x - r / 3, y - r, 2 * r / 3, 2 * r); } else g.arc(x, y, r, 0, 7); };
+  H.U.forEach((u, i) => { g.fillStyle = col(u.s) + "cc"; g.strokeStyle = "#fff"; g.lineWidth = 1; mark(sx(X[i][0]), sy(X[i][1]), shp(u.s), H.U.length > 120 ? 3.5 : 5.5); g.fill(); g.stroke(); });
+  if (H.units === "sitios" && H.U.length <= 40) labels(g, H.U.map((u, i) => ({ t: trunc(g, u.s.name, 120, 10), x: sx(X[i][0]), y: sy(X[i][1]) })), box);
+  if (H.units === "días" && sites.length <= 12) labels(g, sites.map(s => { const ix = H.U.map((u, i) => u.s === s ? i : -1).filter(i => i >= 0); return { t: trunc(g, s.name, 120, 11), x: sx(BAC.mean(ix.map(i => X[i][0]))), y: sy(BAC.mean(ix.map(i => X[i][1]))), size: 11, weight: 600, color: col(s) }; }), box);
+  text(g, `Estrés = ${fmtN(H.nmds.stress, 3)}`, box[0] + box[2] - 4, box[1] + 10, { size: 11, color: MUTED, align: "right" });
+  const items = groups ? Object.entries(GRP).filter(([k]) => sites.some(s => s.grupo === k)).map(([k, v]) => ({ l: v.n, c: v.c })) : sites.slice(0, 12).map(s => ({ l: s.name, c: col(s) }));
+  let y = box[1] + 8; for (const it of items) { g.fillStyle = it.c; g.beginPath(); g.arc(box[0] + box[2] + 22, y, 5, 0, 7); g.fill(); text(g, trunc(g, it.l, 100, 11), box[0] + box[2] + 32, y, { size: 11 }); y += 18; }
+  if (groups && rioSet.length > 1 && rioSet.length <= 5) { y += 8; for (const r of rioSet) { g.fillStyle = "#777"; mark(box[0] + box[2] + 22, y, shp({ rio: r === "—" ? "" : r }), 5); g.fill(); text(g, trunc(g, r, 100, 11), box[0] + box[2] + 32, y, { size: 11 }); y += 18; } }
+  return c;
+}
+// ---------- aves: curvas de rarefacción
+function rare(A, groups) {
+  const W = 820, H = 440, box = [64, 30, 560, 340]; const [c, g] = canvas(W, H);
+  const xm = Math.max(...A.sites.map(x => x.T)), ym = Math.max(1, ...A.sites.map(x => x.spp.length));
+  const { sx, sy } = axes(g, box, [0, xm], [0, ym * 1.08], { xlab: "Grabaciones", ylab: "Especies esperadas", gridX: true });
+  A.sites.forEach((x, i) => { g.strokeStyle = colorOf(x.s, i, groups); g.lineWidth = 1.8; g.beginPath(); g.moveTo(sx(0), sy(0)); x.curve.forEach(([t, v]) => g.lineTo(sx(t), sy(v))); g.stroke(); });
+  if (A.minT) { g.strokeStyle = "#888"; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(sx(A.minT), box[1]); g.lineTo(sx(A.minT), box[1] + box[3]); g.stroke(); g.setLineDash([]); text(g, `esfuerzo común: ${A.minT}`, sx(A.minT) + 4, box[1] + 8, { size: 10, color: MUTED }); }
+  const items = groups ? Object.entries(GRP).filter(([k]) => A.sites.some(x => x.s.grupo === k)).map(([, v]) => ({ l: v.n, c: v.c, line: 1 })) : A.sites.slice(0, 14).map((x, i) => ({ l: x.s.name, c: colorOf(x.s, i, false), line: 1 }));
+  let y = box[1] + 8; for (const it of items) { g.strokeStyle = it.c; g.lineWidth = 2.5; g.beginPath(); g.moveTo(box[0] + box[2] + 16, y); g.lineTo(box[0] + box[2] + 32, y); g.stroke(); text(g, trunc(g, it.l, 160, 11), box[0] + box[2] + 38, y, { size: 11 }); y += 18; }
+  return c;
+}
+// ---------- aves: riqueza observada, rarefactada y Chao2
+function riqueza(A, groups) {
+  const rows = A.sites.slice().sort((a, b) => (a.s.rio || "").localeCompare(b.s.rio || "", "es") || (b.rRiv ?? b.rT) - (a.rRiv ?? a.rT)), bh = 16, H = 70 + rows.length * (bh * 1.6) + 30, W = 820, left = 210;
+  const [c, g] = canvas(W, H); const xm = Math.max(1, ...rows.map(x => Math.max(x.chao2, x.spp.length))) * 1.05;
+  const { sx } = axes(g, [left, 40, 520, rows.length * bh * 1.6], [0, xm], [0, 1], { xlab: "Especies", yt: [], gridX: true });
+  rows.forEach((x, i) => { const y = 40 + i * bh * 1.6 + 3; text(g, trunc(g, x.s.name + (x.s.rio ? ` · ${x.s.rio}` : ""), left - 12, 11), left - 8, y + bh / 2, { size: 11, align: "right" });
+    g.fillStyle = "#e3ebe6"; g.fillRect(sx(0), y, sx(x.chao2) - sx(0), bh); g.fillStyle = colorOf(x.s, i, groups); g.fillRect(sx(0), y + 3, sx(x.spp.length) - sx(0), bh - 6);
+    const r = A.rivers.length > 1 ? x.rRiv : x.rT; g.fillStyle = INK; g.fillRect(sx(r) - 1.5, y - 1, 3, bh + 2); });
+  legend(g, [{ l: "Observada", c: "#1C5E3F" }, { l: "Chao2 (estimada)", c: "#c8d8ce" }, { l: A.rivers.length > 1 ? "Rarefactada al esfuerzo del río" : `Rarefactada a ${A.minT} grabaciones`, c: INK }], left, 16, 560);
+  return c;
+}
+// ---------- aves: matriz especie × sitio
+function matriz(A) {
+  const sp = A.allSpp.map((s, i) => [s, A.matrix[i].reduce((a, b) => a + (b > 0), 0), A.matrix[i].reduce((a, b) => a + b, 0), i]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 30);
+  if (!sp.length) return null; const S = A.sites, cw = Math.max(14, Math.min(34, Math.floor(560 / S.length))), ch = 16, left = 230, top = 120, W = left + cw * S.length + 60, H = top + ch * sp.length + 20;
+  const [c, g] = canvas(Math.max(W, 520), H); const mx = Math.max(1, ...sp.flatMap(([, , , i]) => A.matrix[i]));
+  S.forEach((x, j) => text(g, trunc(g, x.s.name, 110, 10), left + j * cw + cw / 2, top - 8, { size: 10, rot: -Math.PI / 3, color: INK }));
+  sp.forEach(([name, , , i], r) => { const y = top + r * ch; text(g, trunc(g, name, left - 12, 11), left - 8, y + ch / 2, { size: 11, align: "right", italic: true }); A.matrix[i].forEach((v, j) => { g.fillStyle = v ? `rgb(${GREENS[Math.round(60 + 195 * Math.sqrt(v / mx))]})` : "#f7f5f1"; g.fillRect(left + j * cw, y + 1, cw - 1, ch - 2); if (v && cw >= 22) text(g, String(v), left + j * cw + cw / 2, y + ch / 2, { size: 9, color: v / mx > 0.4 ? "#fff" : INK, align: "center" }); }); });
+  return c;
+}
+// ---------- aves: actividad por hora
+function diel(A) {
+  const W = 760, H = 300, box = [64, 24, 660, 210]; const [c, g] = canvas(W, H); const m = Math.max(1, ...A.hourHist);
+  const { sx, sy } = axes(g, box, [0, 24], [0, m * 1.1], { xlab: "Hora del día", ylab: "Detecciones", xt: [0, 3, 6, 9, 12, 15, 18, 21, 24] });
+  A.hourHist.forEach((v, h) => { g.fillStyle = "#1C5E3F"; g.fillRect(sx(h) + 2, sy(v), sx(h + 1) - sx(h) - 4, sy(0) - sy(v)); });
+  return c;
+}
+// ---------- indicador por río y grupo
+function indicador(I, name, groups) {
+  const rows = I.rows.filter(r => r.v != null); if (!rows.length) return null;
+  const rios = [...new Set(rows.map(r => r.s.rio || "—"))].sort((a, b) => a.localeCompare(b, "es")), W = Math.max(660, 150 + rios.length * 110), H = 400, box = [70, 40, W - 160, 300];
+  const [c, g] = canvas(W, H); const { sy } = axes(g, box, [0, rios.length], [0, 1.05], { ylab: name, xt: [], yt: [0, 0.25, 0.5, 0.75, 1] });
+  const R = BAC.rng(4); const bw = box[2] / rios.length;
+  rios.forEach((rio, k) => { const cx = box[0] + bw * (k + 0.5); text(g, trunc(g, rio, bw - 6, 11), cx, box[1] + box[3] + 14, { size: 11, align: "center" }); const gs = ["REF", "PAR", "INT", ""];
+    gs.forEach((gk, gi) => { const pts = rows.filter(r => (r.s.rio || "—") === rio && (r.s.grupo || "") === gk); if (!pts.length) return; const ox = cx + (gi - 1.5) * bw * 0.18; const m = BAC.mean(pts.map(p => p.v)); g.strokeStyle = gk ? GRP[gk].c : "#888"; g.lineWidth = 3; g.beginPath(); g.moveTo(ox - 9, sy(m)); g.lineTo(ox + 9, sy(m)); g.stroke();
+      for (const p of pts) { const x = ox + (R() - 0.5) * 8; if (p.lo != null) { g.strokeStyle = (gk ? GRP[gk].c : "#888") + "88"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, sy(p.lo)); g.lineTo(x, sy(p.hi)); g.stroke(); } g.fillStyle = gk ? GRP[gk].c : "#888"; g.globalAlpha = 0.85; g.beginPath(); g.arc(x, sy(p.v), 4.5, 0, 7); g.fill(); g.globalAlpha = 1; } }); });
+  if (I.meta != null) { g.strokeStyle = "#F2C100"; g.lineWidth = 2; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(box[0], sy(I.meta)); g.lineTo(box[0] + box[2], sy(I.meta)); g.stroke(); g.setLineDash([]); text(g, `meta ${fmtN(I.meta)}`, box[0] + box[2] + 4, sy(I.meta), { size: 11, color: "#8a6d00" }); }
+  legend(g, Object.entries(GRP).filter(([k]) => rows.some(r => r.s.grupo === k)).map(([, v]) => ({ l: v.n, c: v.c })), box[0], 16, box[2]);
+  return c;
+}
+function bosque(I, name) {
+  const rows = I.rows.filter(r => r.v != null && isFinite(BAC.num(r.s.bosque))); if (rows.length < 4) return null;
+  const W = 720, H = 420, box = [70, 54, 600, 300]; const [c, g] = canvas(W, H);
+  const { sx, sy } = axes(g, box, [0, 100], [0, 1.05], { xlab: "% de bosque", ylab: name, yt: [0, 0.25, 0.5, 0.75, 1], gridX: true });
+  for (const r of rows) { const gk = r.s.grupo; g.fillStyle = gk && GRP[gk] ? GRP[gk].c : "#888"; g.globalAlpha = .85; g.beginPath(); g.arc(sx(Math.max(0, Math.min(100, BAC.num(r.s.bosque)))), sy(r.v), 5, 0, 7); g.fill(); g.globalAlpha = 1; }
+  legend(g, Object.entries(GRP).filter(([k]) => rows.some(r => r.s.grupo === k)).map(([, v]) => ({ l: v.n, c: v.c })), box[0], 14, 360);
+  if (I.rho) text(g, `ρ de Spearman = ${fmtN(I.rho.rho)} (p ${I.rho.p < 0.001 ? "< 0,001" : "= " + fmtN(I.rho.p, 3)}, n = ${I.rho.n})`, box[0] + box[2], 14, { size: 11, color: MUTED, align: "right" });
+  return c;
+}
+function avance(I, name) {
+  const rows = I.rows.filter(r => r.s.grupo === "INT" && r.avance != null).sort((a, b) => b.avance - a.avance); if (!rows.length) return null;
+  const bh = 18, left = 220, W = 820, H = 60 + rows.length * (bh + 6) + 30, xm = Math.max(130, ...rows.map(r => r.avance)) * 1.05;
+  const [c, g] = canvas(W, H); const { sx } = axes(g, [left, 30, 540, rows.length * (bh + 6)], [0, xm], [0, 1], { xlab: `Avance hacia la meta de ${name} (%)`, yt: [], gridX: true });
+  rows.forEach((r, i) => { const y = 32 + i * (bh + 6); text(g, trunc(g, r.s.name + (r.s.rio ? ` · ${r.s.rio}` : ""), left - 12, 11), left - 8, y + bh / 2, { size: 11, align: "right" }); g.fillStyle = r.avance >= 100 ? "#1C5E3F" : "#D55E00"; g.globalAlpha = r.conf === "alta" ? 1 : 0.55; g.fillRect(sx(0), y, sx(Math.min(r.avance, xm)) - sx(0), bh); g.globalAlpha = 1; text(g, fmtN(r.avance, 0) + " %", sx(Math.min(r.avance, xm)) + 4, y + bh / 2, { size: 10, color: MUTED }); });
+  g.strokeStyle = "#F2C100"; g.lineWidth = 2; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(sx(100), 26); g.lineTo(sx(100), 34 + rows.length * (bh + 6)); g.stroke(); g.setLineDash([]);
+  return c;
+}
+// ---------- PICC: perfiles horarios
+function perfiles(I, keys, P) {
+  const ks = keys.filter(k => I.prof[k]); if (!ks.length) return null; const cols = Math.min(3, ks.length), rws = Math.ceil(ks.length / cols), pw = 250, ph = 150, W = 40 + cols * (pw + 70), H = 50 + rws * (ph + 70);
+  const [c, g] = canvas(W, H);
+  ks.forEach((k, i) => { const ox = 60 + (i % cols) * (pw + 70), oy = 46 + Math.floor(i / cols) * (ph + 70), pr = I.prof[k], ym = Math.max(0.01, ...Object.values(pr).flat().filter(x => x != null)) * 1.1;
+    const box = [ox, oy, pw, ph];
+    for (let h = 0; h < 24; h++) if (BAC.inPeriod(k, h, P)) { g.fillStyle = "#f3efe4"; g.fillRect(ox + h / 24 * pw, oy, pw / 24 + 0.5, ph); }
+    const { sx, sy } = axes(g, box, [0, 24], [0, ym], { xt: [0, 6, 12, 18, 24], yt: nice(0, ym, 3) });
+    for (const [gk, v] of Object.entries(pr)) { g.strokeStyle = GRP[gk]?.c || "#888"; g.lineWidth = 2; g.beginPath(); v.forEach((y, h) => { if (y == null) return; const X = sx(h + 0.5), Y = sy(y); h ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke(); }
+    text(g, `${k} · ${trunc(g, BAC.SON_NOMBRE[k] || "", pw - 40, 11)}`, ox, oy - 12, { size: 12, weight: 600 }); });
+  legend(g, Object.entries(GRP).filter(([k]) => ks.some(q => I.prof[q][k])).map(([, v]) => ({ l: v.n, c: v.c, line: 1 })), 60, 14, W - 80);
+  return c;
+}
+// ---------- panorama PICC × PACC
+function panorama(J, mI, mA) {
+  const W = 680, H = 520, box = [70, 40, 540, 420]; const [c, g] = canvas(W, H);
+  const { sx, sy } = axes(g, box, [0, 1.05], [0, 1.05], { xlab: "PACC (aves)", ylab: "PICC (insectos)", xt: [0, .25, .5, .75, 1], yt: [0, .25, .5, .75, 1], gridX: true, xfmt: v => fmtN(v) });
+  if (mA != null) { g.strokeStyle = "#F2C100"; g.setLineDash([6, 4]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(sx(mA), box[1]); g.lineTo(sx(mA), box[1] + box[3]); g.stroke(); }
+  if (mI != null) { g.beginPath(); g.moveTo(box[0], sy(mI)); g.lineTo(box[0] + box[2], sy(mI)); g.stroke(); } g.setLineDash([]);
+  if (mA != null && mI != null) text(g, "cumple las dos metas", box[0] + box[2] - 6, box[1] + 10, { size: 11, color: "#8a6d00", align: "right" });
+  for (const j of J) { g.fillStyle = GRP[j.s.grupo]?.c || "#888"; g.globalAlpha = .85; g.beginPath(); g.arc(sx(j.pacc), sy(j.picc), 5.5, 0, 7); g.fill(); g.globalAlpha = 1; }
+  if (J.length <= 40) labels(g, J.map(j => ({ t: trunc(g, j.s.name, 110, 10), x: sx(j.pacc), y: sy(j.picc) })), box);
+  legend(g, Object.entries(GRP).filter(([k]) => J.some(j => j.s.grupo === k)).map(([, v]) => ({ l: v.n, c: v.c })), box[0], 18, box[2]);
+  return c;
+}
+return { GRP, PAL, effort, spectro, huellas, nmds, rare, riqueza, matriz, diel, indicador, bosque, avance, perfiles, panorama, fmtN };
+})();
+</script>
+<script>// ====================================================================
+// BAC · Biodiversity Acoustic Analyzer · interfaz y generador del informe
+// ====================================================================
+(() => {
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = FIG.fmtN, fmt0 = x => fmt(x, 0), fmt1 = x => fmt(x, 1);
+const sleep = () => new Promise(r => setTimeout(r, 0));
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const GRP = FIG.GRP, GORDER = ["REF", "PAR", "INT"];
+const list = a => a.length <= 1 ? (a[0] || "") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
+const pP = p => p == null ? "–" : p < 0.001 ? "< 0,001" : "= " + fmt(p, 3);
+
+const KIND = {
+  bnCsv: ["CSV de BirdNET", "aves"], bnTable: ["Tabla combinada de BirdNET", "aves"], bnSel: ["Tablas de BirdNET por grabación", "aves"], bnFile: ["Resultados de BirdNET por grabación", "aves"], bnList: ["Lista de archivos de BirdNET", "aves"],
+  sonArch: ["Resultados del detector de sonotipos", "insectos"], npyDia: ["Huellas diarias (.npy)", "huella"], npySitio: ["Huellas por sitio (.npy)", "huella"], meta: ["meta_datos de la huella", "huella"],
+  wav: ["Espectrogramas resumen (.wav)", "espec"], wavRaw: ["Grabaciones de audio (.wav)", "espec"], sitesCsv: ["Tabla de sitios", "sitios"], umbrales: ["Umbrales de BirdNET por especie", "aves"], indicadoras: ["Especies indicadoras de PACC", "aves"], errores: ["Registro de errores", "huella"]
+};
+const S = { files: [], ignored: 0, data: null, sites: [], R: null, figs: {}, texts: {}, edits: new Map() };
+
+// ------------------------------------------------------------------ capacidades de claude.ai (con respaldo fuera de claude.ai)
+const capP = name => window.claude?.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
+const DL = capP("downloads"), SAMPLE = capP("sample");
+async function saveFile(filename, data, mime = "text/plain") {
+  const dl = await DL;
+  if (dl) { try { await dl.save({ filename, data }); return "ok"; } catch (e) { return e?.code === "declined" ? "cancelada" : "error: " + (e?.message || e?.code); } }
+  const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: mime })), a = document.createElement("a"); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return "ok";
+}
+SAMPLE.then(s => { if (s) $("#b-claude").hidden = false; });
+
+// ------------------------------------------------------------------ 1. archivos
+async function ingest(items) {
+  let n = 0;
+  for (const { f, rel } of items) {
+    let c = BAC.classify(f.name, rel); if (!c) { S.ignored++; continue; }
+    const key = rel + "|" + f.size; if (S.files.some(x => x.key === key)) continue;
+    if (c.kind === "csv?") { c.kind = BAC.sniffCsv(await f.slice(0, 4000).text()); if (c.kind === "otro") { S.ignored++; continue; } }
+    S.files.push({ ...c, f, rel, key }); n++;
+  }
+  status(`${n} archivos nuevos reconocidos.`);
+  await reload();
+}
+$("#in-dir").addEventListener("change", e => { ingest([...e.target.files].map(f => ({ f, rel: f.webkitRelativePath || f.name }))); e.target.value = ""; });
+$("#in-files").addEventListener("change", e => { ingest([...e.target.files].map(f => ({ f, rel: f.name }))); e.target.value = ""; });
+$("#b-clear").addEventListener("click", () => { S.files = []; S.ignored = 0; S.data = null; S.sites = []; S.R = null; renderInventory(); renderSites(); $("#s-res").hidden = $("#s-inf").hidden = true; });
+const drop = $("#drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", async e => {
+  const out = [], walk = (entry, path) => new Promise(res => {
+    if (entry.isFile) entry.file(f => { out.push({ f, rel: path + f.name }); res(); }, () => res());
+    else if (entry.isDirectory) { const rd = entry.createReader(), all = []; const next = () => rd.readEntries(async es => { if (!es.length) { for (const x of all) await walk(x, path + entry.name + "/"); res(); } else { all.push(...es); next(); } }, () => res()); next(); } else res();
+  });
+  const entries = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean);
+  if (entries.length) { status("Leyendo carpetas…"); for (const en of entries) await walk(en, ""); } else out.push(...[...e.dataTransfer.files].map(f => ({ f, rel: f.name })));
+  ingest(out);
+});
+const cnt = k => S.files.filter(x => x.kind === k).length;
+const has = (...k) => k.some(x => cnt(x) > 0);
+function avail() {
+  const bn = has("bnCsv", "bnTable", "bnSel", "bnFile"), son = has("sonArch"), npy = has("npyDia", "npySitio"), wav = has("wav") || (cnt("wavRaw") > 0 && cnt("wavRaw") <= 12);
+  return { esfuerzo: bn || son || has("meta", "bnList"), espec: wav, huella: npy, aves: bn, pacc: bn, picc: son, panorama: bn && son, informe: bn || son || npy || wav || has("meta") };
+}
+const MODS = [
+  ["esfuerzo", "Esfuerzo de muestreo", "meta_datos, detector o BirdNET"],
+  ["espec", "Espectrogramas", "archivos *_resultante.wav"],
+  ["huella", "Huella acústica · NMDS", "huellas .npy"],
+  ["aves", "Aves · riqueza y composición", "salidas de BirdNET"],
+  ["pacc", "PACC · aves de cobertura cerrada", "salidas de BirdNET"],
+  ["picc", "PICC · insectos de cobertura cerrada", "resultados_archivos.csv"],
+  ["panorama", "Panorama PICC + PACC", "BirdNET y detector"],
+];
+function renderInventory() {
+  const kinds = Object.keys(KIND).filter(k => cnt(k));
+  $("#inv").innerHTML = kinds.length ? kinds.map(k => `<li><b>${fmt0(cnt(k))}</b> ${esc(KIND[k][0])}${k === "wavRaw" && cnt(k) > 12 ? ` <small>(se omiten: el flujo usa las salidas ya procesadas)</small>` : ""}</li>`).join("") + (S.ignored ? `<li class="mute">${fmt0(S.ignored)} archivos no reconocidos</li>` : "") : `<li class="mute">Todavía no hay archivos.</li>`;
+  const A = avail();
+  $("#flujo").innerHTML = MODS.map(([id, t, need]) => `<li class="${A[id] ? "on" : ""}"><span class="dot" aria-hidden="true"></span><div><b>${t}</b><small>${A[id] ? "listo con los archivos cargados" : "necesita " + need}</small></div></li>`).join("")
+    + `<li class="out ${A.informe ? "on" : ""}"><span class="dot" aria-hidden="true"></span><div><b>Informe HTML independiente</b><small>${A.informe ? "incluye " + (MODS.filter(([id]) => A[id]).length) + " de 7 análisis" : "aparece con el primer análisis disponible"}</small></div></li>`;
+  $$("[data-mod]").forEach(el => el.hidden = !A[el.dataset.mod]);
+  $("#b-run").disabled = !A.informe;
+}
+function status(m) { $("#st").textContent = m; }
+
+// ------------------------------------------------------------------ lectura de tablas y registro de sitios
+async function reload() {
+  status("Leyendo tablas…"); await sleep();
+  const D = { bn: [], son: [], meta: [], list: [], sel: [], sitesRows: [], umbr: new Map(), ind: null, errs: [] };
+  for (const x of S.files) {
+    const parts = x.rel.replace(/\\/g, "/").split("/"), parent = parts.length > 1 ? parts[parts.length - 2] : "", grand = parts.length > 2 ? parts[parts.length - 3] : "";
+    if (/^(bnCsv|bnTable)$/.test(x.kind)) D.bn.push(...BAC.birdnetFromTable(await x.f.text()));
+    else if (/^(bnSel|bnFile)$/.test(x.kind)) { const file = x.f.name.replace(/\.birdnet\..*$/i, ""); D.sel.push({ site: parent, parent: grand, file }); D.bn.push(...BAC.birdnetFromTable(await x.f.text(), { site: parent, parent: grand, file })); }
+    else if (x.kind === "bnList") for (const l of (await x.f.text()).split(/\r?\n/)) { if (l.trim()) { const p = BAC.splitPath(l.trim()); D.list.push({ site: p.site, parent: p.parent, file: p.file }); } }
+    else if (x.kind === "sonArch") { const t = BAC.parseDelim(await x.f.text()); for (const r of t.rows) { const car = String(r.carpeta || "").replace(/\\/g, "/").split("/").filter(Boolean).pop() || r.punto_muestreo; const v = {}; for (const k of BAC.SONOTIPOS) if (r[k] !== undefined && r[k] !== "") v[k] = BAC.num(r[k]); const t0 = BAC.stampOf(r.ruta) || (r.fecha ? new Date(+r.fecha.slice(0, 4), +r.fecha.slice(4, 6) - 1, +r.fecha.slice(6, 8), +r.hora || 0) : null); D.son.push({ site: car, parent: r.rio_carpeta || "", file: BAC.splitPath(r.ruta).file, day: r.fecha || (t0 ? BAC.dayKey(t0) : ""), hour: +r.hora, t: t0, v }); } }
+    else if (x.kind === "meta") { const t = BAC.parseDelim(await x.f.text()), cS = BAC.findCol(t.cols, /^site$/i, /^sitio$/i), cD = BAC.findCol(t.cols, /^date_fmt$/i, /^fecha_hora$/i, /^date$/i), cF = BAC.findCol(t.cols, /^file$/i, /^archivo$/i), cR = BAC.findCol(t.cols, /^route$/i, /^ruta$/i); for (const r of t.rows) { const file = cF ? r[cF] : BAC.splitPath(r[cR]).file, tt = cD && r[cD] ? new Date(String(r[cD]).replace(" ", "T")) : BAC.stampOf(file); D.meta.push({ site: cS ? r[cS] : BAC.splitPath(r[cR]).site, parent: cR ? BAC.splitPath(r[cR]).parent : parts[0], file, t: isNaN(tt) ? null : tt }); } }
+    else if (x.kind === "sitesCsv") D.sitesRows.push(...BAC.parseDelim(await x.f.text()).rows);
+    else if (x.kind === "umbrales") { const t = BAC.parseDelim(await x.f.text()), cS = BAC.findCol(t.cols, /especie|species|scientific/i), cU = BAC.findCol(t.cols, /umbral|threshold/i); for (const r of t.rows) if (isFinite(BAC.num(r[cU]))) D.umbr.set(BAC.norm(r[cS]), BAC.num(r[cU])); }
+    else if (x.kind === "indicadoras") { const t = BAC.parseDelim(await x.f.text()), cS = BAC.findCol(t.cols, /especie|species|scientific/i), cH = BAC.findCol(t.cols, /h[aá]bitat|clase|cobertura/i); D.ind = { c: [], a: [] }; for (const r of t.rows) { const h = BAC.norm(r[cH]); if (/^(cerrado|bosque|closed|forest)/.test(h)) D.ind.c.push(r[cS].trim()); else if (/^(abierto|open)/.test(h)) D.ind.a.push(r[cS].trim()); } }
+    else if (x.kind === "errores") for (const l of (await x.f.text()).split(/\r?\n/)) { const m = /^(.*?\.wav)/i.exec(l.trim()); if (m) D.errs.push(BAC.splitPath(m[1])); }
+  }
+  if (D.ind && D.ind.c.length && D.ind.a.length) { $("#p-cerr").value = D.ind.c.join("\n"); $("#p-abie").value = D.ind.a.join("\n"); }
+  $("#umbr-st").textContent = D.umbr.size ? `${D.umbr.size} especies con umbral propio (el resto usa el umbral general).` : "";
+  S.data = D; detectSites(); renderInventory(); status(S.files.length ? "Revisa los sitios y los parámetros, y luego ejecuta el análisis." : "");
+}
+function detectSites() {
+  const D = S.data, R = BAC.makeRegistry(), rivers = new Set();
+  for (const r of D.sitesRows) {
+    const g = k => { const c = Object.keys(r).find(c => BAC.norm(c) === k); return c ? String(r[c]).trim() : ""; };
+    const car = g("carpeta") || g("sitio") || g("site"); if (!car) continue; const rio = BAC.prettyRegion(g("rio") || g("region")) || g("rio") || g("region");
+    if (rio) rivers.add(BAC.norm(rio));
+    R.add(car, "Tabla de sitios", { name: g("sitio") || g("nombre") || car, rio, grupo: BAC.normGroup(g("g") || g("grupo") || g("tratamiento")) || BAC.treatOf(car), bosque: g("bosque") || g("pctbosque"), sensor: g("sensor") || BAC.sensorOf(car), fromTable: true });
+  }
+  const rioOK = r => { const p = BAC.prettyRegion(r); return !p ? "" : (!rivers.size || rivers.has(BAC.norm(p)) ? p : ""); };
+  const cache = new Map(), bind = (row, src) => { const rio = rioOK(row.parent), k = src + "|" + row.site + "|" + rio; if (!cache.has(k)) cache.set(k, R.add(row.site, src, { rio })); row.s = cache.get(k); };
+  D.son.forEach(r => bind(r, "Detector")); D.bn.forEach(r => bind(r, "BirdNET")); D.sel.forEach(r => bind(r, "BirdNET")); D.list.forEach(r => bind(r, "BirdNET")); D.meta.forEach(r => bind(r, "Grabaciones"));
+  for (const x of S.files) {
+    const parts = x.rel.replace(/\\/g, "/").split("/"), top = parts.length > 1 ? parts[parts.length - 2] : "";
+    if (x.kind === "npyDia" || x.kind === "npySitio") x.s = R.add(x.site, "Huella", { rio: rioOK(top) });
+    if (x.kind === "wav") x.s = R.add(x.site, "Espectrograma");
+    if (x.kind === "wavRaw") x.s = R.add(top || x.f.name, "Audio", { rio: rioOK(parts.length > 2 ? parts[parts.length - 3] : "") });
+  }
+  D.errs.forEach(e => e.s = R.find(e.site));
+  const sites = R.reg.filter(s => [...s.src].some(x => x !== "Tabla de sitios"));
+  for (const s of sites) { s.incl = true; const old = S.edits.get(s.keys[0]); if (old) Object.assign(s, old); }
+  sites.sort((a, b) => (a.rio || "~").localeCompare(b.rio || "~", "es") || GORDER.indexOf(a.grupo || "x") - GORDER.indexOf(b.grupo || "x") || a.name.localeCompare(b.name, "es"));
+  sites.forEach((s, i) => s.id = "s" + i);
+  S.sites = sites; renderSites();
+}
+function renderSites() {
+  const tb = $("#t-sitios tbody");
+  if (!S.sites.length) { tb.innerHTML = `<tr><td colspan="8" class="mute">Los sitios aparecen aquí al cargar archivos.</td></tr>`; $("#n-sitios").textContent = ""; return; }
+  const opt = g => ["", ...GORDER].map(x => `<option value="${x}" ${x === g ? "selected" : ""}>${x ? GRP[x].n : "Sin grupo"}</option>`).join("");
+  tb.innerHTML = S.sites.map(s => `<tr data-id="${s.id}"><td><input type="checkbox" data-f="incl" ${s.incl ? "checked" : ""} aria-label="Incluir ${esc(s.name)}"></td><td class="raw" title="${esc([...s.raws].join(" · "))}">${esc(s.raw)}</td>
+    <td><input type="text" data-f="name" value="${esc(s.name)}"></td><td><input type="text" data-f="rio" value="${esc(s.rio)}"></td>
+    <td><select data-f="grupo">${opt(s.grupo)}</select></td><td><input type="text" inputmode="decimal" data-f="bosque" value="${esc(s.bosque)}" class="short"></td>
+    <td><input type="text" data-f="sensor" value="${esc(s.sensor)}" class="short"></td><td class="src">${esc([...s.src].filter(x => x !== "Tabla de sitios").join(", "))}${s.fromTable ? " ✓" : ""}</td></tr>`).join("");
+  const g = new Set(S.sites.map(s => s.grupo).filter(Boolean)), nr = new Set(S.sites.map(s => s.rio).filter(Boolean)).size;
+  $("#n-sitios").textContent = `${S.sites.length} sitios${nr ? (nr === 1 ? " en 1 río o región" : ` en ${nr} ríos o regiones`) : ""}. ${g.has("REF") && g.has("INT") ? "Hay referencias e intervenciones: se calculan metas y brechas." : "Sin referencias e intervenciones: PACC y PICC se calculan sin meta ni brecha. Asigna los grupos para tenerlas."}`;
+}
+$("#t-sitios").addEventListener("input", e => {
+  const tr = e.target.closest("tr"), s = S.sites.find(x => x.id === tr?.dataset.id); if (!s) return;
+  const f = e.target.dataset.f; s[f] = f === "incl" ? e.target.checked : e.target.value;
+  S.edits.set(s.keys[0], { ...(S.edits.get(s.keys[0]) || {}), [f]: s[f] });
+  if (f === "grupo") renderSites();
+});
+
+// ------------------------------------------------------------------ parámetros
+function params() {
+  const v = id => +$(id).value, lines = id => $(id).value.split(/\n|,|;/).map(x => x.trim()).filter(Boolean);
+  return { conf: v("#p-conf"), paccConf: v("#p-pconf"), paccDiasCompletos: $("#p-pdias").checked, cerrado: lines("#p-cerr"), abierto: lines("#p-abie"), umbrales: S.data?.umbr,
+    sonCerrado: lines("#p-scerr").map(x => x.toUpperCase()), sonAbierto: lines("#p-sabie").map(x => x.toUpperCase()), dia0: v("#p-d0"), dia1: v("#p-d1"), noche0: v("#p-n0"), noche1: v("#p-n1"), minRecDia: v("#p-minrec"), retirarSinA: $("#p-sina").checked,
+    nperm: Math.max(99, v("#p-perm")), huellaFmax: v("#p-fmax"), maxDiasNmds: v("#p-maxd"), nfft: +$("#p-nfft").value, overlap: +$("#p-ov").value, gain: v("#p-gain"), range: v("#p-range"), valPorTramo: v("#p-val") };
+}
+$("#p-cerr").value = BAC.PACC_CERRADO.join("\n"); $("#p-abie").value = BAC.PACC_ABIERTO.join("\n");
+
+// ------------------------------------------------------------------ 2. ejecutar
+function log(m) { const l = $("#log"); l.hidden = false; l.textContent += m + "\n"; l.scrollTop = l.scrollHeight; }
+function progress(f) { const b = $("#bar"); b.hidden = false; b.firstElementChild.style.width = Math.round(100 * f) + "%"; }
+$("#b-run").addEventListener("click", async () => {
+  const btn = $("#b-run"); btn.disabled = true; $("#log").textContent = ""; progress(0);
+  try { await runAll(); } catch (e) { console.error(e); log("Error: " + (e?.message || e)); }
+  btn.disabled = false;
+});
+async function runAll() {
+  const P = params(), D = S.data, A = avail(), sites = S.sites.filter(s => s.incl), inc = new Set(sites);
+  const groups = sites.some(s => s.grupo === "REF") && sites.some(s => s.grupo === "INT");
+  const R = { P, sites, groups, alerts: [], when: new Date() }; S.R = R; S.figs = {};
+  const alert = (pri, s, cat, motivo, accion) => R.alerts.push({ pri, s, cat, motivo, accion });
+  log(`${sites.length} sitios incluidos${groups ? ", con referencias e intervenciones" : ""}.`);
+  // ---- esfuerzo
+  progress(0.05); log("Esfuerzo de muestreo…"); await sleep();
+  const src = [["meta", D.meta, "meta_datos de la huella"], ["son", D.son, "resultados del detector"], ["list", D.list, "lista de archivos de BirdNET"], ["sel", D.sel, "tablas de BirdNET por grabación"]];
+  const recs = new Map(), srcOf = new Map();
+  for (const [, rows, label] of src) { const by = new Map(); for (const r of rows) { if (!r.s || !inc.has(r.s) || recs.has(r.s)) continue; const t = r.t || BAC.stampOf(r.file); if (!t) continue; if (!by.has(r.s)) by.set(r.s, []); by.get(r.s).push({ t, file: r.file }); } for (const [s, a] of by) { const seen = new Set(), u = a.filter(x => { const k = +x.t + "|" + x.file; if (seen.has(k)) return false; seen.add(k); return true; }); recs.set(s, u); srcOf.set(s, label); } }
+  const bnSites = new Set(D.bn.map(r => r.s)); for (const s of sites) if (!recs.has(s) && bnSites.has(s)) { const m = new Map(); for (const r of D.bn) if (r.s === s) { const t = BAC.stampOf(r.file); if (t) m.set(r.file, { t, file: r.file }); } if (m.size) { recs.set(s, [...m.values()]); srcOf.set(s, "solo grabaciones con detección de BirdNET"); } }
+  R.E = BAC.effortSummary(recs); for (const [s, e] of R.E) e.src = srcOf.get(s);
+  R.errs = D.errs.filter(e => e.s && inc.has(e.s));
+  for (const [s, e] of R.E) { if (e.days < 3) alert("Media", s, "Datos o archivos", `Solo ${e.days} día${e.days === 1 ? "" : "s"} de grabación`, "Agregar días de muestreo antes de comparar el sitio"); const big = e.gaps.filter(g => g.h >= 24); if (big.length) alert("Baja", s, "Datos o archivos", `${big.length} hueco${big.length > 1 ? "s" : ""} de más de 24 h en las grabaciones`, "Verificar batería y tarjeta de memoria"); if (/solo grabaciones/.test(e.src)) alert("Media", s, "Datos o archivos", "El esfuerzo sale solo de las grabaciones con detección (subestima las grabaciones sin aves)", "Agregar la lista de archivos de BirdNET, sus tablas por grabación o meta_datos"); }
+  for (const e of R.errs) alert("Alta", e.s, "Datos o archivos", `Archivo dañado: ${e.file}`, "Revisar o descartar el archivo");
+  // ---- espectrogramas
+  R.spec = [];
+  const wavs = S.files.filter(x => x.kind === "wav" && x.s && inc.has(x.s)).concat(cnt("wav") ? [] : S.files.filter(x => x.kind === "wavRaw" && x.s && inc.has(x.s))).slice(0, 16);
+  for (const [i, x] of wavs.entries()) { progress(0.08 + 0.15 * i / wavs.length); log(`Espectrograma ${i + 1}/${wavs.length}: ${x.f.name}`); await sleep();
+    try { const sg = BAC.spectrogram(await x.f.arrayBuffer(), { nfft: P.nfft, overlap: P.overlap }); R.spec.push({ s: x.s, day: x.day || "", name: x.f.name, sg }); if (sg.tones.length) alert("Baja", x.s, "Equipo o configuración", `Líneas tonales fijas cerca de ${list(sg.tones.map(t => fmt1(t) + " kHz"))}`, "Revisar la grabadora; si es ruido eléctrico, excluir esa banda"); }
+    catch (e) { log("  No se pudo leer: " + e.message); } }
+  // ---- huella
+  R.huella = null;
+  if (A.huella) { progress(0.25); log("Huella acústica: leyendo .npy…"); await sleep();
+    const dia = [], sit = [];
+    for (const x of S.files.filter(x => (x.kind === "npyDia" || x.kind === "npySitio") && x.s && inc.has(x.s))) { try { const N = BAC.parseNpy(await x.f.arrayBuffer()); (x.kind === "npyDia" ? dia : sit).push({ s: x.s, day: x.day, M: N.M }); } catch (e) { log("  " + x.f.name + ": " + e.message); } }
+    log(`  ${dia.length} huellas diarias, ${sit.length} por sitio. NMDS y PERMANOVA (${P.nperm} permutaciones)…`); await sleep();
+    R.huella = BAC.huellaAnalysis(dia, sit, sites, P);
+    const H = R.huella; if (H.invalid.length) log(`  ${H.invalid.length} huellas diarias sin valores positivos (días incompletos) quedan fuera.`);
+    for (const s of sites) { const n = H.valid.filter(d => d.s === s).length; if (dia.some(d => d.s === s) && n < 3) alert("Media", s, "Datos o archivos", `Solo ${n} huella${n === 1 ? "" : "s"} diaria${n === 1 ? "" : "s"} válida${n === 1 ? "" : "s"}`, "Interpretar la huella del sitio con cautela"); }
+  }
+  // ---- aves
+  R.aves = null; R.pacc = null; R.det = [];
+  if (A.aves) { progress(0.45); log("Aves: BirdNET, rarefacción y Chao2…"); await sleep();
+    const det = []; for (const r of D.bn) { if (!r.s || !inc.has(r.s) || !isFinite(r.conf)) continue; const sci = r.sci || r.com; if (!sci) continue; const t0 = BAC.stampOf(r.file); det.push({ s: r.s, file: r.file, fk: BAC.fileKey(r.file), conf: r.conf, sci, com: r.com, start: r.start, t: t0 ? new Date(+t0 + (isFinite(r.start) ? r.start * 1000 : 0)) : null }); }
+    R.det = det; const eff = new Map([...R.E].map(([s, e]) => [s, /solo grabaciones/.test(e.src) ? null : e]).filter(([, e]) => e));
+    R.aves = BAC.avesAnalysis(det, eff, sites, P);
+    log(`  ${fmt0(R.aves.kept)} de ${fmt0(R.aves.total)} detecciones con confianza ≥ ${fmt(P.conf, 2)}; ${R.aves.allSpp.length} especies.`);
+    for (const s of sites) if (R.E.get(s) && !det.some(d => d.s === s) && bnSites.size) alert("Alta", s, "Datos o archivos", "No aparece en la salida de BirdNET", "Procesar las grabaciones del sitio con BirdNET");
+    if (P.cerrado.length && P.abierto.length) { progress(0.55); log("PACC…"); await sleep();
+      R.pacc = BAC.paccAnalysis(det, R.E, sites, P);
+      for (const r of R.pacc?.rows || []) { if (r.conf === "baja") alert("Media", r.s, "Señal débil", `Aves: ${r.sc + r.sa} especie${r.sc + r.sa === 1 ? "" : "s"} indicadora${r.sc + r.sa === 1 ? "" : "s"} detectada${r.sc + r.sa === 1 ? "" : "s"} (${r.det} detecciones)`, "Revisar la salida de BirdNET y escuchar una muestra de audios diurnos"); else if (r.conf === "media") alert("Baja", r.s, "Señal débil", `Aves: menos de 20 detecciones de especies indicadoras (${r.det})`, "Interpretar la PACC con cautela"); }
+    }
+  }
+  // ---- PICC
+  R.picc = null;
+  if (A.picc) { progress(0.65); log("PICC: tasas diarias por sonotipo, topes P90 y bootstrap por días…"); await sleep();
+    const arch = D.son.filter(r => r.s && inc.has(r.s) && r.day && isFinite(r.hour)).map(r => ({ s: r.s, day: r.day, hour: r.hour, v: r.v }));
+    R.picc = BAC.piccAnalysis(arch, sites, P);
+    for (const r of R.picc?.rows || []) { if (r.sinA) alert("Alta", r.s, "Equipo o configuración", `El sonotipo abierto (${P.sonAbierto.join(", ")}) está en 0${/grillo/i.test(r.s.sensor) ? " y la grabadora es Grillo" : ""}: puede que no registre > 16 kHz${P.retirarSinA ? ". Se retiró del PICC" : ""}`, P.retirarSinA ? "Verificar la frecuencia de muestreo; con 48 kHz, volver a incluirlo" : "Verificar la frecuencia de muestreo; si no llega a 48 kHz, retirar el sitio del PICC"); if (r.conf === "media") alert("Media", r.s, "Señal débil", `Insectos: intervalo 95 % ancho entre días (${fmt(r.lo)}–${fmt(r.hi)})`, "Agregar días de muestreo o escuchar las noches con pocos grillos"); if (r.diasDesc) alert("Baja", r.s, "Datos o archivos", `${r.diasDesc} día${r.diasDesc > 1 ? "s" : ""} con menos de ${P.minRecDia} grabaciones descartado${r.diasDesc > 1 ? "s" : ""} en el PICC`, "Normal en los días de instalación y retiro"); }
+  }
+  // ---- panorama
+  R.pan = null;
+  if (R.pacc && R.picc) { const J = []; for (const s of sites) { const a = R.pacc.rows.find(r => r.s === s), b = R.picc.rows.find(r => r.s === s); if (a?.v != null && b?.v != null) J.push({ s, pacc: a.v, picc: b.v, avA: a.avance, avI: b.avance }); }
+    R.pan = { J, rho: BAC.spearman(J.map(j => j.pacc), J.map(j => j.picc)), both: J.filter(j => R.pacc.meta != null && R.picc.meta != null && j.pacc >= R.pacc.meta && j.picc >= R.picc.meta) };
+    for (const j of J) if (j.avA != null && j.avI != null && Math.abs(j.avA - j.avI) >= 50) alert("Media", j.s, "Indicadores en desacuerdo", `Avance insectos ${fmt0(j.avI)} % frente a aves ${fmt0(j.avA)} % de la meta`, "Escuchar mañanas y noches del sitio y revisar el entorno del sensor (borde, cauce, cultivo vecino)");
+  }
+  // ---- clasificación
+  if (groups) for (const s of sites) { if (!s.grupo) alert("Media", s, "Clasificación del sitio", "Sin grupo asignado (no entra en metas ni brechas)", "Asignar REF, PAR o INT en la tabla de sitios"); if (s.grupo === "REF" && isFinite(BAC.num(s.bosque)) && BAC.num(s.bosque) < 25) alert("Media", s, "Clasificación del sitio", `Referencia con ${fmt1(BAC.num(s.bosque))} % de bosque`, "Confirmar en el SIG que funciona como referencia"); }
+  const PR = { Alta: 0, Media: 1, Baja: 2 }; R.alerts.sort((a, b) => PR[a.pri] - PR[b.pri] || (a.s?.name || "").localeCompare(b.s?.name || "", "es"));
+  progress(0.85); log("Figuras y textos…"); await sleep();
+  makeFigures(R); S.texts = makeTexts(R); renderResults(R); renderTexts();
+  progress(1); log(`Listo: ${R.alerts.length} alertas.`);
+  $("#s-res").hidden = $("#s-inf").hidden = false; $("#s-res").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+// ------------------------------------------------------------------ figuras
+function makeFigures(R) {
+  const F = S.figs, P = R.P, add = (id, c, cap, sec, photo = false) => { if (c) F[id] = { c, cap, sec, photo }; };
+  add("esfuerzo", FIG.effort(R.sites, R.E), "Grabaciones por día en cada sitio, como fracción de las esperadas en un día completo. La barra de color a la izquierda indica el grupo.", "esfuerzo");
+  for (const [i, sp] of R.spec.entries()) add("esp" + i, FIG.spectro(sp.sg, P, `${sp.s.name}${sp.day ? " · " + BAC.parseDay(sp.day).toLocaleDateString("es-CO") : ""}`), `Espectrograma de ${sp.s.name} (${sp.name}). STFT Hann de ${P.nfft} muestras, ${fmt0(100 * P.overlap)} % de traslape, ganancia ${P.gain} dB y rango ${P.range} dB.${sp.sg.tones.length ? " Las marcas amarillas señalan líneas tonales fijas." : ""}`, "espec", true);
+  const H = R.huella;
+  if (H?.bySite.length) {
+    const many = H.bySite.length > 9 && Object.keys(H.grp).length;
+    const panels = many ? GORDER.filter(g => H.grp[g]).map(g => ({ t: `${GRP[g].n} (${H.grp[g].n} sitios)`, M: H.grp[g].M })) : H.bySite.map(h => ({ t: h.s.name, M: h.M }));
+    if (many && H.grp.REF && H.grp.INT) panels.push({ t: "Intervención − referencia", M: H.grp.INT.M.map((r, i) => r.map((v, j) => v - H.grp.REF.M[i][j])), diff: true });
+    add("huellas", FIG.huellas(panels, P.huellaFmax), many ? "Huella acústica promedio por grupo y diferencia entre intervención y referencia (rojo: más energía en las intervenciones; azul: más en las referencias)." : "Huella acústica de cada sitio: frecuencia por hora del día; el color es la intensidad sobre el ruido de fondo.", "huella", true);
+  }
+  if (H?.nmds) add("nmds", FIG.nmds(H, R.groups), `NMDS de Bray-Curtis de ${H.units === "días" ? `${H.U.length} huellas diarias` : `${H.U.length} huellas por sitio`} (raíz cuadrada y doble estandarización de Wisconsin).`, "huella");
+  const A = R.aves;
+  if (A?.sites.length) {
+    add("rare", FIG.rare(A, R.groups), "Curvas de rarefacción por incidencia: especies esperadas según el número de grabaciones. La línea punteada marca el esfuerzo común.", "aves");
+    add("riqueza", FIG.riqueza(A, R.groups), "Riqueza observada, rarefactada y estimada con Chao2 por sitio.", "aves");
+    add("matriz", FIG.matriz(A), `Especies más frecuentes: número de grabaciones con detección en cada sitio (confianza ≥ ${fmt(A.conf, 2)}).`, "aves");
+    add("diel", FIG.diel(A), "Detecciones de BirdNET por hora del día (todos los sitios).", "aves");
+  }
+  if (R.pacc) { add("pacc", FIG.indicador(R.pacc, "PACC", R.groups), "PACC por río y grupo. Cada punto es un sitio y la raya horizontal la media del grupo; la línea amarilla es la meta (mediana de las referencias).", "pacc"); add("paccB", FIG.bosque(R.pacc, "PACC"), "PACC frente al porcentaje de bosque.", "pacc"); add("paccAv", FIG.avance(R.pacc, "PACC"), "Avance de cada intervención hacia la meta de PACC. Las barras claras tienen confianza media o baja.", "pacc"); }
+  if (R.picc) { add("picc", FIG.indicador(R.picc, "PICC", R.groups), "PICC por río y grupo, con el intervalo del 95 % por bootstrap de días. La línea amarilla es la meta.", "picc"); add("piccB", FIG.bosque(R.picc, "PICC"), "PICC frente al porcentaje de bosque.", "picc"); add("piccAv", FIG.avance(R.picc, "PICC"), "Avance de cada intervención hacia la meta de PICC.", "picc"); add("piccP", FIG.perfiles(R.picc, [...P.sonCerrado, ...P.sonAbierto], P), "Perfil horario de los sonotipos del indicador: fracción media de ventanas de 2 s con el sonotipo. Sombreado: periodo que cuenta para el indicador.", "picc"); }
+  if (R.pan?.J.length) add("pan", FIG.panorama(R.pan.J, R.picc.meta, R.pacc.meta), "PICC frente a PACC por sitio. Las líneas amarillas son las metas; arriba a la derecha, los sitios que cumplen las dos.", "panorama");
+}
+
+// ------------------------------------------------------------------ textos automáticos
+function makeTexts(R) {
+  const T = {}, P = R.P, E = R.E, A = R.aves, H = R.huella;
+  const totRec = [...E.values()].reduce((a, e) => a + e.n, 0), all = [...E.values()].flatMap(e => [e.t0, e.t1]).sort((a, b) => a - b);
+  R.periodo = all.length ? `${all[0].toLocaleDateString("es-CO")} – ${all[all.length - 1].toLocaleDateString("es-CO")}` : "";
+  const res = [];
+  if (E.size) res.push(`**Esfuerzo.** ${fmt0(totRec)} grabaciones en ${E.size} sitios${R.periodo ? `, del ${R.periodo}` : ""}; mediana de ${fmt0(BAC.median([...E.values()].map(e => e.days)))} días por sitio.`);
+  if (A) { const g = A.gap; res.push(`**Aves.** BirdNET registró ${A.allSpp.length} especies con confianza ≥ ${fmt(A.conf, 2)}.${g ? ` A igual esfuerzo dentro de cada río, las referencias tienen ${fmt1(Math.abs(g.gap))} especies ${g.gap >= 0 ? "más" : "menos"} que las intervenciones (permutación p ${pP(g.p)}; ${g.refMayor} de ${g.nRios} ríos).` : ""}`); }
+  const ind = (I, n, nom) => { if (!I) return; const g = I.gap; res.push(`**${n}.** ${I.meta != null ? `Meta ${fmt(I.meta)} (mediana de las referencias). ` : ""}${g ? `Brecha referencia − intervención de ${fmt(g.gap)} (p ${pP(g.p)}, ${g.refMayor} de ${g.nRios} ríos; AUC ${fmt(g.auc)}).` : `Sin referencias e intervenciones en un mismo río para calcular la brecha.`}${I.rho ? ` Correlación con el % de bosque: ρ = ${fmt(I.rho.rho)} (p ${pP(I.rho.p)}).` : ""}`); const ok = I.rows.filter(r => r.s.grupo === "INT" && r.avance >= 100); if (I.meta != null) res.push(`**Intervenciones que alcanzan la meta de ${nom}.** ${ok.length ? list(ok.map(r => r.s.name)) : "Ninguna"} (${ok.length} de ${I.rows.filter(r => r.s.grupo === "INT" && r.v != null).length}).`); };
+  ind(R.pacc, "PACC (aves de cobertura cerrada)", "PACC"); ind(R.picc, "PICC (insectos de cobertura cerrada)", "PICC");
+  if (R.pan?.J.length) res.push(`**Concordancia entre indicadores.** PICC y PACC ${R.pan.rho ? `se correlacionan con ρ = ${fmt(R.pan.rho.rho)} (n = ${R.pan.rho.n})` : "se calcularon en pocos sitios"}; ${R.pan.both.length} sitios cumplen las dos metas${R.pan.both.some(j => j.s.grupo === "INT") ? `, entre ellos las intervenciones ${list(R.pan.both.filter(j => j.s.grupo === "INT").map(j => j.s.name))}` : ""}.`);
+  if (H?.tests.length) { const t = H.tests.find(t => /intervenci/.test(t.name)) || H.tests[0]; res.push(`**Huella acústica.** ${t.name}: R² = ${fmt(t.R2)}, p ${pP(t.p)} (PERMANOVA, ${H.units === "días" ? "huellas diarias" : "huellas por sitio"}).`); }
+  const hi = R.alerts.filter(a => a.pri === "Alta").length; if (R.alerts.length) res.push(`**Datos por revisar.** ${R.alerts.length} alertas${hi ? `, ${hi} de prioridad alta` : ""} (detalle en la sección de alertas).`);
+  T.hallazgos = res.join("\n");
+  // esfuerzo
+  if (E.size) { const st = BAC.median([...E.values()].map(e => e.step)); T.esfuerzo = [`Las grabadoras registraron una grabación cada ${fmt0(st)} minutos (mediana), es decir unas ${fmt0(1440 / st)} grabaciones en un día completo.`, `Un día cuenta como completo cuando tiene al menos el 80 % de las grabaciones esperadas. ${[...E.values()].filter(e => e.complete.length < e.days).length} sitios tienen días incompletos, por lo general los de instalación y retiro.`, R.errs.length ? `${R.errs.length} archivos de audio no se pudieron leer.` : ""].filter(Boolean).join("\n"); }
+  if (R.spec.length) { const tones = [...new Set(R.spec.flatMap(s => s.sg.tones.map(t => fmt1(t))))]; T.espec = [`Se dibujaron ${R.spec.length} espectrogramas resumen con los parámetros de Audacity (ventana Hann de ${P.nfft} muestras, ${fmt0(100 * P.overlap)} % de traslape).`, tones.length ? `Hay líneas tonales fijas cerca de ${list(tones.map(t => t + " kHz"))}. Si aparecen en todas las grabadoras de un mismo lote, lo más probable es que sean ruido del equipo y no actividad biológica.` : "No se encontraron líneas tonales fijas que sugieran ruido del equipo."].join("\n"); }
+  if (H) { const pd = H.tests.find(t => t.name === "PERMDISP"); T.huella = [`Huellas diarias válidas: ${H.valid.length} de ${H.valid.length + H.invalid.length}${H.invalid.length ? " (las de días incompletos no tienen valores positivos y quedan fuera)" : ""}. ${H.units === "días" ? "El NMDS usa cada huella diaria." : "El NMDS usa la huella promedio de cada sitio."}`,
+    H.nmds ? `El estrés del NMDS es ${fmt(H.nmds.stress, 3)}: ${H.nmds.stress < 0.1 ? "la ordenación en dos dimensiones representa bien las distancias" : H.nmds.stress < 0.2 ? "aceptable, aunque las distancias se leen con cuidado" : "alto; la ordenación en dos dimensiones distorsiona las distancias"}.` : "",
+    ...H.tests.filter(t => t.name !== "PERMDISP").map(t => `**${t.name}** (${t.desc}): R² = ${fmt(t.R2)}, F = ${fmt(t.F)}, p ${pP(t.p)}${t.p < 0.05 ? "" : " (no significativo)"}.`),
+    pd ? `**Dispersión.** La PERMDISP ${pd.p < 0.05 ? "es significativa: parte de la diferencia viene de que unos grupos varían más que otros" : "no es significativa: la diferencia viene de la posición y no de la dispersión"} (F = ${fmt(pd.F)}, p ${pP(pd.p)}).` : ""].filter(Boolean).join("\n"); }
+  if (A) { const lowCov = A.sites.filter(x => x.cov < 0.5), s5 = A.sens.find(x => x.u === 0.5), s9 = A.sens.find(x => x.u === 0.9);
+    T.aves = [`Con confianza ≥ ${fmt(A.conf, 2)}${A.nUmbrales ? ` (y umbral propio para ${A.nUmbrales} especies)` : ""} quedaron ${fmt0(A.kept)} de ${fmt0(A.total)} detecciones y ${A.allSpp.length} especies. La unidad de muestreo es la grabación: se cuenta si cada especie está o no.`,
+      `**La riqueza observada sigue al esfuerzo.** Con ${A.minT} grabaciones por sitio la riqueza esperada va de ${fmt1(Math.min(...A.sites.map(x => x.rT)))} a ${fmt1(Math.max(...A.sites.map(x => x.rT)))} especies.`,
+      lowCov.length ? `**Completitud.** En ${list(lowCov.map(x => x.s.name))} la riqueza observada es menos de la mitad de la estimada por Chao2: la ausencia de una especie no se puede leer como ausencia real.` : `**Completitud.** En todos los sitios la riqueza observada es al menos la mitad de la estimada por Chao2.`,
+      s5 && s9 ? `**El umbral cambia el resultado.** Al pasar de 0,5 a 0,9 de confianza se pierde entre el ${fmt0(Math.min(...s5.r.map((v, i) => v ? 100 * (v - s9.r[i]) / v : 0)))} % y el ${fmt0(Math.max(...s5.r.map((v, i) => v ? 100 * (v - s9.r[i]) / v : 0)))} % de las especies de cada sitio. Los umbrales por especie, calibrados con una muestra validada, reducen este sesgo.` : "",
+      `**Composición pide más esfuerzo que riqueza.** Para comparar composición entre sitios hace falta bastante más muestreo que para la riqueza; las diferencias de composición con pocos días se leen con cautela.`].filter(Boolean).join("\n"); }
+  const indTxt = (I, nom, extra) => { if (!I) return ""; const rs = I.rows.filter(r => r.v != null); return [`${nom} calculada en ${rs.length} sitios${I.meta != null ? `; meta = ${fmt(I.meta)}` : ""}.`, I.gap ? `**Referencia frente a intervención.** Brecha media dentro de cada río de ${fmt(I.gap.gap)} (permutación dentro del río, p ${pP(I.gap.p)}); las referencias superan a las intervenciones en ${I.gap.refMayor} de ${I.gap.nRios} ríos. AUC = ${fmt(I.gap.auc)}.` : "", I.rho ? `**Relación con el bosque.** ρ de Spearman = ${fmt(I.rho.rho)} (p ${pP(I.rho.p)}, n = ${I.rho.n}).` : "", extra || ""].filter(Boolean).join("\n"); };
+  T.pacc = indTxt(R.pacc, "La PACC", R.pacc ? (n => `**Confianza.** ${n ? `${n} ${n === 1 ? "sitio tiene" : "sitios tienen"} confianza media o baja` : "Todos los sitios tienen confianza alta"} (baja: menos de 3 especies indicadoras; media: menos de 20 detecciones).`)(R.pacc.rows.filter(r => r.conf !== "alta").length) : "");
+  const tamTxt = I => { const c = I.tam.filter(t => t.clase === "cerrado").map(t => t.k), o = I.tam.filter(t => t.clase === "abierto").map(t => t.k), nr = Math.max(0, ...I.tam.map(t => t.t?.nRios || 0)), ret = I.rows.filter(r => r.retirada);
+    return [`**Tamizaje de sonotipos.** Con los datos cargados, ${c.length ? `${list(c)} ${c.length === 1 ? "sale" : "salen"} como de cobertura cerrada` : "ningún sonotipo sale como de cobertura cerrada"} y ${o.length ? `${list(o)} como de áreas abiertas` : "ninguno como de áreas abiertas"}; el indicador usa ${list(P.sonCerrado)} frente a ${list(P.sonAbierto)}.${nr && nr < 4 ? ` Con solo ${nr} ríos que tienen referencia e intervención, la permutación dentro del río no puede dar p muy bajos: el tamizaje sirve de guía, no de prueba.` : ""}`,
+      ret.length ? `**Retirados del PICC.** ${list(ret.map(r => r.s.name))}: los sonotipos de áreas abiertas están en 0, lo que suele indicar una grabadora que no registra por encima de 16 kHz.` : ""].filter(Boolean).join("\n"); };
+  T.picc = indTxt(R.picc, "La PICC", R.picc ? tamTxt(R.picc) : "");
+  if (R.pan?.J.length) T.panorama = [`${R.pan.J.length} sitios tienen los dos indicadores.`, R.pan.rho ? `**Concordancia.** ρ = ${fmt(R.pan.rho.rho)} (p ${pP(R.pan.rho.p)}).` : "", `**Metas.** ${R.pan.both.length} sitios cumplen las dos metas${R.pan.both.length ? `: ${list(R.pan.both.map(j => j.s.name))}` : ""}.`].filter(Boolean).join("\n");
+  T.notas = "";
+  return T;
+}
+const TXT = [["hallazgos", "Hallazgos principales (uno por línea)"], ["esfuerzo", "Esfuerzo de muestreo"], ["espec", "Espectrogramas"], ["huella", "Huella acústica"], ["aves", "Aves"], ["pacc", "PACC"], ["picc", "PICC"], ["panorama", "Panorama PICC + PACC"], ["notas", "Notas del equipo (opcional)"]];
+function renderTexts() {
+  $("#txt").innerHTML = TXT.filter(([k]) => S.texts[k] != null && (S.texts[k] !== "" || k === "notas")).map(([k, l]) => `<label class="tx"><span>${l}</span><textarea data-k="${k}" rows="${Math.min(12, 3 + Math.ceil(S.texts[k].length / 120))}">${esc(S.texts[k])}</textarea></label>`).join("");
+}
+$("#txt").addEventListener("input", e => { if (e.target.dataset.k) S.texts[e.target.dataset.k] = e.target.value; });
+
+// ------------------------------------------------------------------ tablas
+const cell = v => v == null || v === "" ? "–" : v;
+function T_(head, rows, num = []) { return `<div class="tw"><table><thead><tr>${head.map((h, i) => `<th${num.includes(i) ? ' class="n"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td${num.includes(i) ? ' class="n"' : ""}>${cell(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`; }
+const gName = s => s.grupo ? GRP[s.grupo].n : "–";
+const tables = {
+  esfuerzo: R => T_(["Sitio", "Río", "Grupo", "Desde", "Hasta", "Grabaciones", "Días", "Días completos", "Fuente"], R.sites.filter(s => R.E.get(s)).map(s => { const e = R.E.get(s); return [esc(s.name), esc(s.rio), gName(s), e.t0.toLocaleDateString("es-CO"), e.t1.toLocaleDateString("es-CO"), fmt0(e.n), e.days, e.complete.length, esc(e.src)]; }), [5, 6, 7]),
+  huella: R => { const H = R.huella; let s = ""; if (H.bySite.length) s += T_(["Sitio", "Río", "Grupo", "Días válidos", "% energía 8–17 h", "% energía 19–5 h", "% > 12 kHz", "Hora pico", "Bray-Curtis a las REF del río"], H.bySite.map(h => [esc(h.s.name), esc(h.s.rio), gName(h.s), h.nd, fmt0(h.f.dia), fmt0(h.f.noche), fmt0(h.f.alto), h.f.peak + " h", h.dRef == null ? "–" : fmt(h.dRef)]), [3, 4, 5, 6, 7, 8]); if (H.tests.length) s += T_(["Prueba", "Detalle", "R²", "F", "p"], H.tests.map(t => [t.name, esc(t.desc), t.R2 == null ? "–" : fmt(t.R2), fmt(t.F), pP(t.p).replace("= ", "")]), [2, 3, 4]); return s; },
+  aves: R => { const A = R.aves, many = A.rivers.length > 1; return T_(["Sitio", "Río", "Grupo", "Grabaciones", "Con aves", "Detecciones", "Especies", many ? "Rarefactada (río)" : `Rarefactada (${A.minT})`, "Chao2", "Especies más frecuentes"], A.sites.map(x => [esc(x.s.name), esc(x.s.rio), gName(x.s), fmt0(x.T), fmt0(x.withBirds), fmt0(x.det), x.spp.length, fmt1(many ? x.rRiv : x.rT), fmt1(x.chao2), x.top.slice(0, 3).map(([sp, n]) => `<i>${esc(sp)}</i> (${n})`).join(", ")]), [3, 4, 5, 6, 7, 8]); },
+  pacc: R => T_(["Sitio", "Río", "Grupo", "% bosque", "Días", "Det. indicadoras", "Esp. cerrado", "Esp. abierto", "P_log", "P_presencia", "PACC", "Avance", "Confianza"], R.pacc.rows.map(r => [esc(r.s.name), esc(r.s.rio), gName(r.s), esc(r.s.bosque), r.dias, r.det, r.sc, r.sa, fmt(r.plog), fmt(r.ppres), `<b>${fmt(r.v)}</b>`, r.avance == null ? "–" : fmt0(r.avance) + " %", r.conf]), [3, 4, 5, 6, 7, 8, 9, 10, 11]),
+  picc: R => T_(["Sitio", "Río", "Grupo", "Sensor", "% bosque", "Días válidos", ...R.P.sonCerrado, ...R.P.sonAbierto, "PICC", "IC 95 %", "Avance", "Confianza"], R.picc.rows.map(r => [esc(r.s.name), esc(r.s.rio), gName(r.s), esc(r.s.sensor), esc(r.s.bosque), r.dias, ...[...R.P.sonCerrado, ...R.P.sonAbierto].map(k => fmt(r.rate[k], 3)), `<b>${fmt(r.v)}</b>`, r.lo == null ? "–" : `${fmt(r.lo)}–${fmt(r.hi)}`, r.avance == null ? "–" : fmt0(r.avance) + " %", r.conf]), [4, 5, 6, 7, 8, 9, 10, 11]),
+  tamizaje: R => T_(["Sonotipo", "Descripción", "Periodo", "Brecha REF − INT", "p", "Ríos con REF > INT", "AUC", "Clase sugerida"], R.picc.tam.map(t => [t.k, esc(BAC.SON_NOMBRE[t.k]), BAC.SON_DIA.has(t.k) ? "día" : "noche", t.t ? fmt(t.t.gap, 3) : "–", t.t ? pP(t.t.p).replace("= ", "") : "–", t.t ? `${t.t.refMayor}/${t.t.nRios}` : "–", t.t ? fmt(t.t.auc) : "–", t.clase]), [3, 4, 5, 6]),
+  panorama: R => T_(["Sitio", "Río", "Grupo", "PACC", "Avance PACC", "PICC", "Avance PICC", "Cumple"], R.pan.J.map(j => [esc(j.s.name), esc(j.s.rio), gName(j.s), fmt(j.pacc), j.avA == null ? "–" : fmt0(j.avA) + " %", fmt(j.picc), j.avI == null ? "–" : fmt0(j.avI) + " %", R.pan.both.includes(j) ? "las dos metas" : (R.pacc.meta != null && j.pacc >= R.pacc.meta ? "solo PACC" : R.picc.meta != null && j.picc >= R.picc.meta ? "solo PICC" : "ninguna")]), [3, 4, 5, 6]),
+  alertas: R => T_(["Prioridad", "Sitio", "Categoría", "Motivo", "Acción sugerida"], R.alerts.map(a => [`<span class="prio ${a.pri}">${a.pri}</span>`, esc(a.s ? a.s.name + (a.s.rio ? " · " + a.s.rio : "") : "–"), a.cat, esc(a.motivo), esc(a.accion)])),
+};
+
+// ------------------------------------------------------------------ 3. resultados en pestañas
+// ------------------------------------------------------------------ explorar por río o por punto de muestreo
+S.ex = { mode: "rio", key: null };
+const rios = R => [...new Set(R.sites.map(s => s.rio || "Sin río"))].sort((a, b) => a.localeCompare(b, "es"));
+const gColor = s => `var(--g${GRP[s.grupo] ? s.grupo : "NA"})`;
+function svgBars(items, { max = 1, meta = null, fv = v => fmt(v), metaLab = "meta", w = 400, unit = "" } = {}) {
+  if (!items.length) return `<p class="none">Sin datos.</p>`;
+  const lw = 138, rh = 23, H = items.length * rh + (meta != null ? 22 : 8), bw = w - lw - 56, x = v => lw + Math.max(0, Math.min(1, v / max)) * bw;
+  const rows = items.map((it, i) => { const y = 4 + i * rh + (meta != null ? 14 : 0); return `<text class="lab" x="${lw - 8}" y="${y + 11}" text-anchor="end">${esc(it.label.length > 22 ? it.label.slice(0, 21) + "…" : it.label)}</text>`
+    + (it.v == null ? `<text x="${lw + 4}" y="${y + 11}">${esc(it.empty || "sin dato")}</text>` : `${it.lo != null ? `<line x1="${x(it.lo)}" x2="${x(it.hi)}" y1="${y + 7}" y2="${y + 7}" style="stroke:${it.c}" stroke-opacity=".45" stroke-width="10" stroke-linecap="round"/>` : ""}<rect x="${lw}" y="${y + 2}" width="${Math.max(1.5, x(it.v) - lw)}" height="${it.lo != null ? 0 : 11}" rx="2" style="fill:${it.c}" opacity="${it.dim ? .5 : 1}"/>${it.lo != null ? `<circle cx="${x(it.v)}" cy="${y + 7}" r="4.5" style="fill:${it.c}"/>` : ""}<text x="${x(it.v) + 8}" y="${y + 11}">${esc(fv(it.v))}${unit}</text>`)
+    + `<title>${esc(it.label)}: ${it.v == null ? "sin dato" : fv(it.v) + unit}</title>`; }).join("");
+  const m = meta != null ? `<line x1="${x(meta)}" x2="${x(meta)}" y1="12" y2="${H}" stroke="#F2C100" stroke-width="2" stroke-dasharray="5 4"/><text x="${x(meta)}" y="9" text-anchor="middle">${esc(metaLab)} ${fmt(meta)}</text>` : "";
+  return `<svg viewBox="0 0 ${w} ${H + 4}" role="img">${m}${rows}</svg>`;
+}
+function svgCols(vals, labs, { c = "var(--gREF)", w = 400, h = 140, every = 1, ylab = "" } = {}) {
+  if (!vals.length || !vals.some(v => v > 0)) return `<p class="none">Sin datos.</p>`;
+  const m = Math.max(...vals), L = 34, B = 22, bw = (w - L - 6) / vals.length;
+  const bars = vals.map((v, i) => `<rect x="${L + i * bw + 1}" y="${6 + (h - B - 6) * (1 - v / m)}" width="${Math.max(1, bw - 2)}" height="${(h - B - 6) * v / m}" style="fill:${c}"><title>${esc(labs[i])}: ${fmt0(v)}</title></rect>`).join("");
+  const xl = labs.map((l, i) => i % every ? "" : `<text x="${L + i * bw + bw / 2}" y="${h - 6}" text-anchor="middle">${esc(l)}</text>`).join("");
+  return `<svg viewBox="0 0 ${w} ${h}" role="img"><line x1="${L}" x2="${w}" y1="${h - B}" y2="${h - B}" stroke="currentColor" stroke-opacity=".25"/><text x="${L - 6}" y="12" text-anchor="end">${fmt0(m)}</text><text x="${L - 6}" y="${h - B}" text-anchor="end">0</text>${ylab ? `<text x="${L}" y="12" dx="4">${esc(ylab)}</text>` : ""}${bars}${xl}</svg>`;
+}
+const card = (t, body) => `<div class="ex-card"><h4>${t}</h4>${body}</div>`;
+const alertList = a => a.length ? T_(["Prioridad", "Sitio", "Motivo", "Acción sugerida"], a.map(x => [`<span class="prio ${x.pri}">${x.pri}</span>`, esc(x.s?.name || "–"), esc(x.motivo), esc(x.accion)])) : `<p class="mute">Sin alertas.</p>`;
+function siteVals(R, s) {
+  const e = R.E.get(s), a = R.aves?.sites.find(x => x.s === s), p = R.pacc?.rows.find(r => r.s === s), q = R.picc?.rows.find(r => r.s === s), h = R.huella?.bySite.find(x => x.s === s);
+  return { e, a, p, q, h };
+}
+function fichaRio(R, rio) {
+  const ss = R.sites.filter(s => (s.rio || "Sin río") === rio), V = new Map(ss.map(s => [s, siteVals(R, s)]));
+  const tot = ss.reduce((t, s) => t + (V.get(s).e?.n || 0), 0), spp = R.aves ? new Set(R.det.filter(d => ss.includes(d.s) && d.conf >= R.aves.conf).map(d => d.sci)).size : null;
+  const gp = I => I?.gap?.porRio.find(r => r.rio === rio), gA = gp(R.pacc), gI = gp(R.picc), gR = R.aves?.gap?.porRio.find(r => r.rio === rio);
+  const k = [[String(ss.length), "sitios"], [fmt0(tot), "grabaciones"]]; if (spp != null) k.push([String(spp), "especies de aves"]);
+  if (gA) k.push([fmt(gA.gap), "brecha PACC (REF − INT)"]); if (gI) k.push([fmt(gI.gap), "brecha PICC (REF − INT)"]);
+  const g = new Set(ss.map(s => s.grupo));
+  const items = (I, key) => ss.map(s => { const r = I?.rows.find(x => x.s === s); return { label: s.name, v: r?.v ?? null, lo: r?.lo ?? null, hi: r?.hi ?? null, c: gColor(s), dim: r && r.conf !== "alta", empty: r?.retirada ? "retirado" : "sin dato" }; });
+  const ra = R.aves?.rivers.find(r => r.name === rio);
+  let html = `<div class="ex-head"><h3>${esc(rio)}</h3><p>${list(GORDER.filter(x => g.has(x)).map(x => `${ss.filter(s => s.grupo === x).length} ${GRP[x].n.toLowerCase()}${ss.filter(s => s.grupo === x).length > 1 ? (x === "INT" ? "es" : "s") : ""}`))}${g.has("REF") && g.has("INT") ? "" : ". Sin referencia e intervención en este río: no hay brecha."}</p></div>`
+    + `<div class="kpis">${k.map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join("")}</div><div class="ex-grid">`;
+  if (R.pacc) html += card("PACC por sitio", svgBars(items(R.pacc), { meta: R.pacc.meta }) + (gA ? `<p class="hint">Media REF ${fmt(gA.ref)} · INT ${fmt(gA.int)}. Las barras claras tienen confianza media o baja.</p>` : ""));
+  if (R.picc) html += card("PICC por sitio (IC 95 % entre días)", svgBars(items(R.picc), { meta: R.picc.meta }) + (gI ? `<p class="hint">Media REF ${fmt(gI.ref)} · INT ${fmt(gI.int)}.</p>` : ""));
+  if (ra) html += card(`Riqueza de aves con el esfuerzo común del río (${ra.minT} grabaciones)`, svgBars(ra.sites.map(x => ({ label: x.s.name, v: x.rRiv, c: gColor(x.s) })), { max: Math.max(1, ...ra.sites.map(x => x.rRiv)) * 1.1, fv: fmt1 }) + (gR ? `<p class="hint">Media REF ${fmt1(gR.ref)} · INT ${fmt1(gR.int)} especies.</p>` : ""));
+  if (R.huella?.bySite.some(h => ss.includes(h.s) && h.dRef != null)) html += card("Distancia de Bray-Curtis de la huella a las referencias del río", svgBars(R.huella.bySite.filter(h => ss.includes(h.s) && h.dRef != null).map(h => ({ label: h.s.name, v: h.dRef, c: gColor(h.s) }))) + `<p class="hint">0 = igual a las referencias; 1 = nada en común.</p>`);
+  html += `</div><h3>Sitios del río</h3>` + T_(["Sitio", "Grupo", "% bosque", "Grabaciones", "Días", "Especies", "PACC", "Avance PACC", "PICC", "Avance PICC", "Alertas"], ss.map(s => { const { e, a, p, q } = V.get(s); return [`<button type="button" class="link" data-ex-site="${s.id}">${esc(s.name)}</button>`, gName(s), esc(s.bosque), e ? fmt0(e.n) : "–", e ? e.days : "–", a ? a.spp.length : "–", p?.v != null ? fmt(p.v) : "–", p?.avance != null ? fmt0(p.avance) + " %" : "–", q?.v != null ? fmt(q.v) : (q?.retirada ? "retirado" : "–"), q?.avance != null ? fmt0(q.avance) + " %" : "–", R.alerts.filter(x => x.s === s).length || ""]; }), [2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  html += `<h3>Alertas del río</h3>` + alertList(R.alerts.filter(a => ss.includes(a.s)));
+  return html;
+}
+function fichaSitio(R, s) {
+  const { e, a, p, q, h } = siteVals(R, s), k = [];
+  if (e) k.push([fmt0(e.n), "grabaciones"], [`${e.days}`, `días (${e.complete.length} completos)`]);
+  if (a) k.push([String(a.spp.length), `especies (Chao2 ${fmt1(a.chao2)})`]);
+  if (p?.v != null) k.push([fmt(p.v), `PACC${p.avance != null ? ` · ${fmt0(p.avance)} % de la meta` : ""}`]);
+  if (q?.v != null) k.push([fmt(q.v), `PICC${q.avance != null ? ` · ${fmt0(q.avance)} % de la meta` : ""}`]); else if (q?.retirada) k.push(["–", "PICC: retirado (sonotipo abierto en 0)"]);
+  let html = `<div class="ex-head"><h3><span class="dotg" style="background:${gColor(s)}"></span>${esc(s.name)}</h3><p>${[s.rio && `Río ${esc(s.rio)}`, s.grupo && GRP[s.grupo].n, s.bosque !== "" && s.bosque != null && `${esc(s.bosque)} % de bosque`, s.sensor && esc(s.sensor), `carpeta <code>${esc(s.raw)}</code>`].filter(Boolean).join(" · ")}</p></div>`
+    + `<div class="kpis">${k.map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join("")}</div><div class="ex-grid">`;
+  if (e) { const days = [...e.perDay.keys()].sort(); html += card("Grabaciones por día", svgCols(days.map(d => e.perDay.get(d)), days.map(d => { const x = BAC.parseDay(d); return `${x.getDate()}/${x.getMonth() + 1}`; }), { every: Math.ceil(days.length / 10), c: gColor(s) }) + `<p class="hint">Esperadas en un día completo: ${e.expect}. Fuente: ${esc(e.src)}.</p>`); }
+  const det = R.aves ? R.det.filter(d => d.s === s && d.conf >= R.aves.conf) : [];
+  if (det.length) { const hh = new Array(24).fill(0); det.forEach(d => { if (d.t) hh[d.t.getHours()]++; }); html += card(`Detecciones de aves por hora (≥ ${fmt(R.aves.conf, 2)})`, svgCols(hh, hh.map((_, i) => String(i)), { every: 3, c: gColor(s) })); }
+  if (a?.top.length) html += card(`Especies más frecuentes (grabaciones con detección, de ${fmt0(a.T)})`, svgBars(a.top.slice(0, 12).map(([sp, n]) => ({ label: sp, v: n, c: gColor(s) })), { max: a.top[0][1] * 1.1, fv: fmt0 }));
+  if (p) { const ix = p.n.map((n, i) => [i, n]).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]); html += card(`Especies indicadoras de PACC (${p.sc} de cerrado, ${p.sa} de abierto)`, ix.length ? svgBars(ix.map(([i, n]) => ({ label: R.pacc.SP[i], v: n / p.dias, c: i < R.pacc.NC ? "var(--gREF)" : "var(--gINT)" })), { max: Math.max(...ix.map(([, n]) => n / p.dias)) * 1.15, fv: v => fmt(v, 2), unit: "/día" }) + `<p class="hint"><span class="dotg" style="background:var(--gREF)"></span>cobertura cerrada <span class="dotg" style="background:var(--gINT);margin-left:10px"></span>áreas abiertas · ${p.det} detecciones en ${p.dias} días · confianza ${p.conf}.</p>` : `<p class="none">Ninguna especie indicadora detectada.</p>`); }
+  if (q && !q.retirada && q.daily?.length) { const P = R.P, val = d => { const cap = k => d[k] == null ? null : Math.min(d[k] / Math.max(R.picc.topes[k], 1e-9), 1); const c = BAC.mean(P.sonCerrado.map(cap)), o = BAC.mean(P.sonAbierto.map(cap)); return c == null || o == null || c + o === 0 ? null : c / (c + o); };
+    html += card("PICC de cada día", svgBars(q.daily.map(d => ({ label: (x => `${x.getDate()}/${x.getMonth() + 1}/${x.getFullYear()}`)(BAC.parseDay(d.day)), v: val(d), c: gColor(s) })), { meta: R.picc.meta }) + `<p class="hint">Valor del sitio: ${fmt(q.v)} (IC 95 % ${fmt(q.lo)}–${fmt(q.hi)}), confianza ${q.conf}.</p>`); }
+  if (q) { const ks = [...R.P.sonCerrado, ...R.P.sonAbierto]; html += card("Tasa de los sonotipos del indicador frente a su tope P90", svgBars(ks.map(k => ({ label: `${k} · ${BAC.SON_NOMBRE[k] || ""}`, v: q.rate[k] == null ? null : Math.min(1.5, q.rate[k] / Math.max(R.picc.topes[k], 1e-9)), c: R.P.sonCerrado.includes(k) ? "var(--gREF)" : "var(--gINT)" })), { max: 1.5, meta: 1, metaLab: "tope", fv: v => fmt0(100 * v), unit: " %" })); }
+  if (h) html += card(`Huella acústica${h.from === "promedio" ? ` (promedio de ${h.nd} días)` : ""}`, `<div class="ex-huella"></div><p class="hint">Energía de 8 a 17 h: ${fmt0(h.f.dia)} % · de 19 a 5 h: ${fmt0(h.f.noche)} % · sobre 12 kHz: ${fmt0(h.f.alto)} % · hora pico ${h.f.peak} h${h.dRef != null ? ` · Bray-Curtis a las REF del río: ${fmt(h.dRef)}` : ""}.</p>`);
+  html += `</div><h3>Alertas del sitio</h3>` + alertList(R.alerts.filter(x => x.s === s));
+  return html;
+}
+function explorarPane(R) {
+  return `<div class="ex-ctl" role="group" aria-label="Explorar"><div class="seg" role="group" aria-label="Explorar por"><button type="button" data-ex-mode="rio" aria-pressed="true">Por río</button><button type="button" data-ex-mode="sitio" aria-pressed="false">Por punto de muestreo</button></div>
+    <label class="f" style="flex-direction:row;align-items:center;gap:8px"><span id="ex-lab">Río</span><select id="ex-sel"></select></label><span class="nav"><button type="button" data-ex-step="-1" aria-label="Anterior">‹ Anterior</button><button type="button" data-ex-step="1" aria-label="Siguiente">Siguiente ›</button></span></div><div id="ex-body"></div>`;
+}
+function exOptions(R) { return S.ex.mode === "rio" ? rios(R).map(r => [r, r]) : R.sites.map(s => [s.id, `${s.rio ? s.rio + " · " : ""}${s.name}`]); }
+function renderExplorer() {
+  const R = S.R, sel = $("#ex-sel"); if (!R || !sel) return;
+  const opts = exOptions(R); if (!opts.some(([v]) => v === S.ex.key)) S.ex.key = opts[0]?.[0];
+  sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}" ${v === S.ex.key ? "selected" : ""}>${esc(l)}</option>`).join("");
+  $("#ex-lab").textContent = S.ex.mode === "rio" ? "Río" : "Punto de muestreo";
+  $$("[data-ex-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.exMode === S.ex.mode));
+  const s = S.ex.mode === "sitio" ? R.sites.find(x => x.id === S.ex.key) : null;
+  $("#ex-body").innerHTML = S.ex.mode === "rio" ? fichaRio(R, S.ex.key) : s ? fichaSitio(R, s) : "";
+  const hb = $("#ex-body .ex-huella"); if (hb && s) { const h = R.huella.bySite.find(x => x.s === s); const c = FIG.huellas([{ t: s.name, M: h.M }], R.P.huellaFmax); if (c) { c.style.cssText = "width:100%;height:auto;background:#fff;border-radius:6px"; hb.appendChild(c); } }
+}
+$("#panes").addEventListener("click", e => {
+  const m = e.target.closest("[data-ex-mode]"), st = e.target.closest("[data-ex-step]"), go = e.target.closest("[data-ex-site]");
+  if (m) { S.ex.mode = m.dataset.exMode; S.ex.key = null; renderExplorer(); }
+  else if (st) { const o = exOptions(S.R), i = o.findIndex(([v]) => v === S.ex.key); S.ex.key = o[(i + +st.dataset.exStep + o.length) % o.length][0]; renderExplorer(); }
+  else if (go) { S.ex.mode = "sitio"; S.ex.key = go.dataset.exSite; renderExplorer(); $("#pane-explorar").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+});
+$("#panes").addEventListener("change", e => { if (e.target.id === "ex-sel") { S.ex.key = e.target.value; renderExplorer(); } });
+function renderResults(R) {
+  const tabs = [["resumen", "Resumen"]];
+  if (R.E.size) tabs.push(["esfuerzo", "Esfuerzo"]); if (R.spec.length) tabs.push(["espec", "Espectrogramas"]); if (R.huella) tabs.push(["huella", "Huella"]);
+  if (R.aves) tabs.push(["aves", "Aves"]); if (R.pacc) tabs.push(["pacc", "PACC"]); if (R.picc) tabs.push(["picc", "PICC"]); if (R.pan?.J.length) tabs.push(["panorama", "Panorama"]);
+  tabs.push(["explorar", "Explorar por río o punto"]);
+  const kp = kpis(R);
+  const figsOf = sec => Object.entries(S.figs).filter(([, f]) => f.sec === sec).map(([id, f]) => `<figure class="fig" data-fig="${id}"><div class="cv"></div><figcaption><span>${esc(f.cap)}</span><button type="button" class="link" data-png="${id}">Descargar PNG</button></figcaption></figure>`).join("");
+  const pane = id => {
+    if (id === "explorar") return explorarPane(R);
+    if (id === "resumen") return `<div class="kpis">${kp.map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join("")}</div><h3>Hallazgos principales</h3>${md(S.texts.hallazgos)}<h3>Alertas (${R.alerts.length})</h3>${R.alerts.length ? tables.alertas(R) : `<p class="mute">Sin alertas.</p>`}`;
+    const extra = { huella: "huella", esfuerzo: "esfuerzo", aves: "aves", pacc: "pacc", picc: "picc", panorama: "panorama" }[id];
+    return md(S.texts[id] || "") + figsOf(id) + (extra && tables[extra] ? tables[extra](R) : "") + (id === "picc" ? `<h3>Tamizaje de sonotipos</h3>` + tables.tamizaje(R) : "");
+  };
+  $("#tabs").innerHTML = tabs.map(([id, t], i) => `<button type="button" role="tab" id="tab-${id}" aria-controls="pane-${id}" aria-selected="${i === 0}">${t}</button>`).join("");
+  $("#panes").innerHTML = tabs.map(([id], i) => `<div class="pane" role="tabpanel" id="pane-${id}" aria-labelledby="tab-${id}" ${i ? "hidden" : ""}>${pane(id)}</div>`).join("");
+  $$("#panes [data-fig]").forEach(el => el.querySelector(".cv").appendChild(S.figs[el.dataset.fig].c));
+  renderExplorer();
+}
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("button[role=tab]"); if (!b) return; $$("#tabs button").forEach(x => x.setAttribute("aria-selected", x === b)); $$("#panes .pane").forEach(p => p.hidden = p.id !== b.getAttribute("aria-controls")); });
+$("#panes").addEventListener("click", async e => { const id = e.target.dataset?.png; if (!id) return; const c = S.figs[id].c; const blob = await new Promise(r => c.toBlob(r, "image/png")); const st = await saveFile(`${id}.png`, blob, "image/png"); if (st !== "ok") e.target.textContent = "Descarga " + st; });
+function kpis(R) {
+  const k = []; const tot = [...R.E.values()].reduce((a, e) => a + e.n, 0);
+  if (tot) k.push([fmt0(tot), "grabaciones"]); k.push([String(R.sites.length), "sitios"]);
+  if (R.aves) k.push([String(R.aves.allSpp.length), `especies de aves (≥ ${fmt(R.aves.conf, 2)})`]);
+  if (R.pacc?.meta != null) k.push([fmt(R.pacc.meta), "meta de PACC"]); if (R.picc?.meta != null) k.push([fmt(R.picc.meta), "meta de PICC"]);
+  if (R.huella?.tests[0]) k.push([fmt(R.huella.tests[0].R2), `R² de la huella (${R.huella.tests[0].name.toLowerCase()})`]);
+  return k;
+}
+function md(t) { const ls = String(t || "").split("\n").map(x => x.trim()).filter(Boolean); if (!ls.length) return ""; const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>"); return ls.length === 1 ? `<p>${inl(ls[0])}</p>` : `<ul class="pts">${ls.map(l => `<li>${inl(l.replace(/^[-•]\s*/, ""))}</li>`).join("")}</ul>`; }
+
+// ------------------------------------------------------------------ Claude: redactar hallazgos
+let abort = null;
+$("#b-claude").addEventListener("click", async () => {
+  const sample = await SAMPLE, R = S.R; if (!sample || !R) return;
+  if (abort) { abort.abort(); return; }
+  const st = $("#cl-st"), btn = $("#b-claude"), ta = $("textarea[data-k=hallazgos]");
+  const resumen = { sitios: R.sites.length, grupos: R.groups, textos_automaticos: Object.fromEntries(TXT.map(([k]) => [k, S.texts[k]]).filter(([, v]) => v)), alertas: R.alerts.slice(0, 25).map(a => `${a.pri} · ${a.s?.name || ""}: ${a.motivo}`) };
+  const prompt = `Eres ecólogo/a especialista en monitoreo acústico pasivo y escribes para el equipo técnico de la Fundación Manacus (Colombia). Con SOLO las cifras de este JSON, redacta entre 4 y 7 hallazgos principales para un informe de monitoreo de restauración ribereña.\n\nReglas: español de Colombia, frases cortas y concretas, cada hallazgo en una línea que empiece con un tema en negrita markdown (por ejemplo **Aves.**). No inventes cifras ni especies que no estén en el JSON. Indica la incertidumbre cuando la haya (p no significativa, confianza baja, pocos días). No uses viñetas ni numeración, solo líneas. Responde solo con las líneas.\n\nJSON:\n${JSON.stringify(resumen)}`;
+  abort = new AbortController(); btn.textContent = "Detener"; st.textContent = "Claude está pensando…";
+  try { const r = await sample(prompt, { signal: abort.signal, modelTier: "default", onText: ({ text }) => { ta.value = text; st.textContent = "Escribiendo…"; } }); ta.value = r.text.trim(); S.texts.hallazgos = ta.value; st.textContent = "Listo. Revisa y ajusta el texto antes de descargar el informe."; }
+  catch (e) { if (e?.text) { ta.value = e.text; S.texts.hallazgos = e.text; } st.textContent = e?.code === "not_granted" ? "Sin permiso para usar Claude; el texto automático sigue disponible." : e?.name === "AbortError" || e?.code === "aborted" ? "Detenido." : "No se pudo redactar: " + (e?.message || e?.code); if (e?.code === "not_granted") btn.hidden = true; }
+  abort = null; btn.textContent = "Redactar hallazgos con Claude";
+});
+
+// ------------------------------------------------------------------ 4. informe HTML independiente
+const REPORT_CSS = `:root{--pri:#1C5E3F;--ink:#15281F;--mut:#4d6a5b;--line:#d3ded7;--sand:#f1e9dc;--yel:#F2C100;--bg:#fff}
+*{box-sizing:border-box}body{margin:0;background:#eef2ef;color:var(--ink);font:15px/1.6 Poppins,"Segoe UI",system-ui,-apple-system,sans-serif}
+main{max-width:980px;margin:24px auto;background:var(--bg);padding:48px clamp(18px,5vw,64px) 56px;border-top:8px solid var(--pri)}
+.top{display:flex;gap:14px;align-items:center;border-bottom:3px solid var(--yel);padding-bottom:12px}.top svg{flex:none}.top b{font-size:14px;letter-spacing:.02em}.top span{color:var(--mut);font-size:13px}
+h1.title{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:28px 0 6px;color:var(--pri);text-wrap:balance}.sub{font-size:18px;margin:0;color:var(--ink)}.date{color:var(--mut);margin:4px 0 22px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:2px;background:var(--line);border:2px solid var(--line);margin:18px 0 26px}.stats div{background:#fff;padding:14px 12px}.stats b{display:block;font-size:28px;line-height:1.1;color:var(--pri)}.stats span{font-size:12.5px;color:var(--mut)}
+.callout{background:var(--sand);border-left:6px solid var(--pri);padding:6px 22px 10px;margin:0 0 28px}.callout h2{margin:12px 0 4px;font-size:18px;border:0;padding:0}
+h2{font-size:22px;color:var(--pri);margin:42px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);break-after:avoid}h3{font-size:16px;margin:24px 0 6px}
+p,li{max-width:76ch}ul{padding-left:20px}li{margin:4px 0}
+figure{margin:18px 0 22px;break-inside:avoid}figure img{max-width:100%;height:auto;border:1px solid var(--line)}figcaption{font-size:13px;color:var(--mut);margin-top:6px;max-width:80ch}
+.tw{overflow-x:auto;margin:10px 0 18px}table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}th{background:var(--pri);color:#fff;text-align:left;font-weight:600;padding:7px 8px;vertical-align:bottom}td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}tr:nth-child(even) td{background:#f7f9f8}.n{text-align:right}
+.prio{display:inline-block;border-radius:3px;padding:0 7px;font-size:11.5px;font-weight:600;color:#fff;white-space:nowrap}.prio.Alta{background:#a33a2a}.prio.Media{background:#a66f00}.prio.Baja{background:#5f7a6c}
+.refs li{font-size:13px}footer{margin-top:48px;padding-top:12px;border-top:3px solid var(--yel);font-size:12.5px;color:var(--mut)}
+.noprint{position:fixed;top:14px;right:14px;font:inherit;font-size:13px;font-weight:600;background:var(--pri);color:#fff;border:0;border-radius:6px;padding:9px 14px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+@media print{body{background:#fff}main{margin:0;max-width:none;padding:0;border:0}h2{break-before:auto}.tw{overflow:visible}.noprint{display:none}figure,table,tr,.stats,.callout{break-inside:avoid}h2,h3{break-after:avoid}@page{size:A4;margin:14mm}}`;
+const LOGO = `<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#1C5E3F"/><path d="M9 25c4 0 4-8 8-8s4 12 8 12 4-16 8-16 3 8 3 8" fill="none" stroke="#F2C100" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const REFS = [
+  "Kahl, S., Wood, C. M., Eibl, M. y Klinck, H. (2021). BirdNET: A deep learning solution for avian diversity monitoring. <i>Ecological Informatics</i>, 61, 101236.",
+  "Wood, C. M. y Kahl, S. (2024). Guidelines for appropriate use of BirdNET scores and other detector outputs. <i>Journal of Ornithology</i>, 165, 777–782.",
+  "Funosas, D. et al. (2024). Assessing the potential of BirdNET to infer European bird communities from large-scale ecoacoustic data. <i>Ecological Indicators</i>, 164, 112146.",
+  "Symes, L., Sugai, L. S. M., Gottesman, B., Pitzrick, M., Wood, C. y Charif, R. (2024). <i>Acoustic analysis with BirdNET and (almost) no coding: practical instructions</i>. Zenodo.",
+  "Lindner, K. et al. (2025). Sampling effort for community composition higher by a magnitude compared to species richness in passive acoustic monitoring. <i>Ecological Informatics</i>, 90, 103265.",
+  "Gitau, C., Kettel, E., Abrahams, C., Webala, P. W. y Uzal, A. (2025). The role of ecoacoustics in monitoring ecosystem degradation and restoration. <i>Restoration Ecology</i>, e70168.",
+  "Colwell, R. K. et al. (2012). Models and estimators linking individual-based and sample-based rarefaction, extrapolation and comparison of assemblages. <i>Journal of Plant Ecology</i>, 5, 3–21.",
+  "Chao, A. (1987). Estimating the population size for capture–recapture data with unequal catchability. <i>Biometrics</i>, 43, 783–791.",
+  "Anderson, M. J. (2001). A new method for non-parametric multivariate analysis of variance. <i>Austral Ecology</i>, 26, 32–46.",
+  "Anderson, M. J. (2006). Distance-based tests for homogeneity of multivariate dispersions. <i>Biometrics</i>, 62, 245–253.",
+];
+function methods(R) {
+  const P = R.P, m = [];
+  if (R.E.size) m.push(`**Esfuerzo:** grabaciones por sitio y día a partir de ${list([...new Set([...R.E.values()].map(e => e.src))])}. Un día es completo con al menos el 80 % de las grabaciones esperadas según el intervalo entre grabaciones.`);
+  if (R.spec.length) m.push(`**Espectrogramas:** STFT con ventana Hann de ${P.nfft} muestras y ${fmt0(100 * P.overlap)} % de traslape; dBFS + ${P.gain} dB de ganancia y ${P.range} dB de rango, como en Audacity. Las líneas tonales fijas son bandas cuya mediana supera en 8 dB a su vecindad durante el 80 % del tiempo.`);
+  if (R.huella) m.push(`**Huella acústica:** matrices .npy (bandas de frecuencia × horas del día). Las huellas diarias sin valores positivos se consideran días incompletos. Distancia de Bray-Curtis sobre raíz cuadrada + doble estandarización de Wisconsin; NMDS de Kruskal en 2 dimensiones (SMACOF con regresión isotónica). PERMANOVA (Anderson 2001) y PERMDISP (Anderson 2006, distancia al centroide) con ${P.nperm} permutaciones; la prueba de referencia frente a intervención permuta dentro de cada río.`);
+  if (R.aves) m.push(`**Aves:** detecciones de BirdNET (Kahl et al. 2021) con confianza ≥ ${fmt(P.conf, 2)}${R.aves.nUmbrales ? ` y umbrales propios para ${R.aves.nUmbrales} especies` : ""}. La puntuación de confianza no es una probabilidad; se recomiendan umbrales por especie calibrados con una muestra validada (Wood y Kahl 2024). La unidad de muestreo es la grabación (incidencia). Rarefacción exacta por incidencia (Colwell et al. 2012), Chao2 corregido por sesgo (Chao 1987) y brecha de riqueza dentro de cada río con ${P.nperm} permutaciones.`);
+  if (R.pacc) m.push(`**PACC:** detecciones con confianza ≥ ${fmt(P.paccConf, 2)} de ${P.cerrado.length} especies de cobertura cerrada y ${P.abierto.length} de áreas abiertas. Tasa diaria = detecciones ÷ ${P.paccDiasCompletos ? "días completos" : "días"} de muestreo; tope en el percentil 90 de cada especie entre los sitios donde aparece. PACC = ½ · Σ log(1 + tasa con tope) de cerrado ÷ Σ de todas + ½ · especies de cerrado ÷ especies indicadoras. Confianza baja con menos de 3 especies indicadoras; media con menos de 20 detecciones.`);
+  if (R.picc) m.push(`**PICC:** fracción de ventanas de 2 s con cada sonotipo (detector de sonotipos), solo en su periodo (día ${P.dia0}–${P.dia1} h; noche ${P.noche0}–${P.noche1} h). Se descartan los días con menos de ${P.minRecDia} grabaciones. Cada sonotipo se divide por su percentil 90 entre sitios y se recorta en 1; PICC = C / (C + O), con C = media de ${list(P.sonCerrado)} y O = media de ${list(P.sonAbierto)}. Intervalo del 95 % por bootstrap de días (200 repeticiones).`);
+  if (R.pacc || R.picc) m.push(`**Metas y brechas:** meta = mediana del indicador en las referencias; avance de cada sitio = valor ÷ meta. Los parches no entran en la meta ni en la brecha. Brecha = media de (REF − INT) dentro de cada río, con ${P.nperm} permutaciones de las etiquetas dentro del río; AUC = probabilidad de que una referencia supere a una intervención; ρ de Spearman con el % de bosque.`);
+  return m.join("\n");
+}
+async function buildReport() {
+  const R = S.R; if (!R) throw new Error("Primero ejecuta el análisis.");
+  const org = $("#c-org").value.trim(), proy = $("#c-proy").value.trim(), lugar = $("#c-lugar").value.trim() || [...new Set(R.sites.map(s => s.rio).filter(Boolean))].join(", "), autor = $("#c-autor").value.trim();
+  const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
+  const pts = t => md(t), pngOf = (c, photo) => c.toDataURL(photo || c.dataset.h > 700 ? "image/jpeg" : "image/png", 0.9);
+  let nf = 0; const fig = id => { const f = S.figs[id]; if (!f) return ""; nf++; return `<figure><img src="${pngOf(f.c, f.photo)}" alt="${esc(f.cap)}" width="${f.c.dataset.w}"><figcaption><b>Figura ${nf}.</b> ${inl(f.cap)}</figcaption></figure>`; };
+  const secFigs = sec => Object.entries(S.figs).filter(([, f]) => f.sec === sec).map(([id]) => fig(id)).join("");
+  const today = new Date(), out = [];
+  out.push(`<div class="top">${LOGO}<div><b>${esc(org)}</b><br><span>${esc($("#c-lema").value)}</span></div></div>`,
+    `<h1 class="title">Informe de monitoreo acústico pasivo</h1>`, `<p class="sub">${esc(proy)}${lugar ? " · " + esc(lugar) : ""}</p>`,
+    `<p class="date">${R.periodo ? "Grabaciones del " + esc(R.periodo) + ". " : ""}Informe del ${today.getDate()} de ${MESES[today.getMonth()]} de ${today.getFullYear()}${autor ? ". Elaborado por " + esc(autor) : ""}.</p>`,
+    `<div class="stats">${kpis(R).map(([n, l]) => `<div><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join("")}</div>`,
+    `<div class="callout"><h2>Hallazgos principales</h2>${pts(S.texts.hallazgos)}</div>`);
+  let k = 0; const H2 = t => `<h2>${++k}. ${t}</h2>`;
+  if (R.alerts.length) out.push(H2("Grabadoras y datos por revisar"), `<p>Prioridad alta: dato perdido o grabadora que no sirve para un indicador. Media: señal débil, indicadores en desacuerdo o clasificación dudosa. Baja: verificación del equipo sin efecto conocido en los resultados.</p>`, tables.alertas(R));
+  if (R.E.size) out.push(H2("Esfuerzo de muestreo"), pts(S.texts.esfuerzo), secFigs("esfuerzo"), tables.esfuerzo(R));
+  if (R.spec.length) out.push(H2("Espectrogramas resumen"), pts(S.texts.espec), secFigs("espec"));
+  if (R.huella) out.push(H2("Huella acústica y comparación entre sitios"), pts(S.texts.huella), secFigs("huella"), tables.huella(R));
+  if (R.aves) out.push(H2("Aves: riqueza y composición (BirdNET)"), pts(S.texts.aves), secFigs("aves"), tables.aves(R));
+  if (R.pacc) out.push(H2("PACC: proporción de aves de cobertura cerrada"), pts(S.texts.pacc), secFigs("pacc"), tables.pacc(R));
+  if (R.picc) out.push(H2("PICC: proporción de insectos de cobertura cerrada"), pts(S.texts.picc), secFigs("picc"), tables.picc(R), `<h3>Tamizaje de sonotipos con los datos cargados</h3>`, tables.tamizaje(R));
+  if (R.pan?.J.length) out.push(H2("Panorama PICC + PACC"), pts(S.texts.panorama), secFigs("panorama"), tables.panorama(R));
+  if (S.texts.notas?.trim()) out.push(H2("Notas del equipo"), pts(S.texts.notas));
+  out.push(H2("Métodos"), pts(methods(R)), `<h3>Parámetros</h3>`, T_(["Parámetro", "Valor"], paramRows(R)), H2("Referencias"), `<ol class="refs">${REFS.map(r => `<li>${r}</li>`).join("")}</ol>`,
+    `<footer>${esc(org)} · Generado con BAC · Biodiversity Acoustic Analyzer el ${today.toLocaleString("es-CO")}. Todos los cálculos se hicieron en el navegador a partir de los archivos del proyecto.</footer>`);
+  const title = `Informe de monitoreo acústico pasivo – ${proy}`;
+  return { html: `<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${REPORT_CSS}</style></head><body><button class="noprint" type="button" onclick="print()">Imprimir o guardar como PDF</button><main>${out.join("\n")}</main></body></html>`, title };
+}
+function paramRows(R) {
+  const P = R.P, r = [["Permutaciones", fmt0(P.nperm)]];
+  if (R.aves) r.push(["Confianza mínima de BirdNET (aves)", fmt(P.conf, 2)]);
+  if (R.pacc) r.push(["Confianza mínima de BirdNET (PACC)", fmt(P.paccConf, 2)], ["Especies de cobertura cerrada", `<i>${P.cerrado.map(esc).join(", ")}</i>`], ["Especies de áreas abiertas", `<i>${P.abierto.map(esc).join(", ")}</i>`]);
+  if (R.picc) r.push(["Sonotipos cerrados / abiertos", `${P.sonCerrado.join(", ")} / ${P.sonAbierto.join(", ")}`], ["Periodo diurno / nocturno", `${P.dia0}–${P.dia1} h / ${P.noche0}–${P.noche1} h`], ["Grabaciones mínimas por día", P.minRecDia]);
+  if (R.spec.length) r.push(["Espectrograma: FFT, traslape, ganancia, rango", `${P.nfft}, ${fmt0(100 * P.overlap)} %, ${P.gain} dB, ${P.range} dB`]);
+  if (R.huella) r.push(["Huella: frecuencia máxima", `${P.huellaFmax} kHz`]);
+  return r;
+}
+// ------------------------------------------------------------------ informe en PDF (A4, páginas por bloques)
+let PDFLIB = null;
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("sin conexión")); document.head.appendChild(s); });
+async function pdfLibs() {
+  if (!PDFLIB) { await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"); await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"); PDFLIB = { h2c: window.html2canvas, J: window.jspdf.jsPDF }; }
+  return PDFLIB;
+}
+async function buildPdf(html, title, st) {
+  const { h2c, J } = await pdfLibs();
+  const fr = document.createElement("iframe"); fr.setAttribute("aria-hidden", "true"); fr.style.cssText = "position:fixed;left:-12000px;top:0;width:820px;height:1400px;border:0;visibility:hidden";
+  document.body.appendChild(fr);
+  try {
+    const css = "<style>body{background:#fff!important}main{margin:0!important;max-width:none!important;border-top:0!important;padding:0 2px!important}.noprint{display:none!important}.tw{overflow:visible!important}table{font-size:11.5px}</style>";
+    await new Promise(r => { fr.onload = r; fr.srcdoc = html.replace("</head>", css + "</head>"); });
+    const doc = fr.contentDocument; try { await doc.fonts?.ready; } catch (e) {}
+    await Promise.all([...doc.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+    const main = doc.querySelector("main");
+    const PW = 210, PH = 297, M = 14, CW = PW - 2 * M, BOT = PH - M - 6, k = CW / main.clientWidth;
+    // tablas largas: se parten en grupos de filas con el encabezado repetido en cada página nueva
+    let tid = 0;
+    for (const tw of [...main.querySelectorAll(":scope > .tw")]) {
+      const t = tw.querySelector("table"); if (!t || t.offsetHeight * k < 70 || !t.tHead) continue;
+      const W = t.getBoundingClientRect().width, cols = [...t.tHead.rows[0].cells].map(c => c.getBoundingClientRect().width), id = "t" + tid++;
+      const mk = () => { const x = doc.createElement("table"); x.style.cssText = `table-layout:fixed;width:${W}px;margin:0`; x.innerHTML = `<colgroup>${cols.map(w => `<col style="width:${w}px">`).join("")}</colgroup>`; return x; };
+      const wrap = (x, role) => { const d = doc.createElement("div"); d.className = "tw"; d.style.margin = "0"; d.dataset.pdf = role; d.dataset.tid = id; d.appendChild(x); return d; };
+      const frag = doc.createDocumentFragment(), head = mk(); head.appendChild(t.tHead.cloneNode(true));
+      const hd = wrap(head, "head"); hd.style.marginTop = getComputedStyle(tw).marginTop; frag.appendChild(hd);
+      const rows = [...t.tBodies[0].rows];
+      for (let i = 0; i < rows.length; i += 3) {
+        const g = mk(), tb = doc.createElement("tbody");
+        rows.slice(i, i + 3).forEach((r, j) => { const c = r.cloneNode(true); if ((i + j) % 2) [...c.cells].forEach(td => td.style.background = "#f7f9f8"); tb.appendChild(c); });
+        g.appendChild(tb); const d = wrap(g, "rows"); if (i + 3 >= rows.length) d.style.marginBottom = getComputedStyle(tw).marginBottom; frag.appendChild(d);
+      }
+      tw.replaceWith(frag);
+    }
+    const blocks = [...main.children].filter(e => e.offsetHeight > 0), heads = {};
+    const pdf = new J({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+    pdf.setProperties({ title, creator: "BAC · Biodiversity Acoustic Analyzer" });
+    const img = cv => cv.toDataURL("image/jpeg", 0.88);
+    let y = M, prevBottom = null;
+    const heading = el => /^H[1-3]$/.test(el.tagName);
+    for (let i = 0; i < blocks.length; i++) {
+      const el = blocks[i], r = el.getBoundingClientRect();
+      if (st && i % 4 === 0) { st.textContent = `Armando el PDF… ${Math.round(100 * i / blocks.length)} %`; await sleep(); }
+      const gap = prevBottom == null ? 0 : Math.max(0, (r.top - prevBottom) * k); prevBottom = r.bottom;
+      const c = await h2c(el, { scale: 2, backgroundColor: "#ffffff", logging: false, useCORS: true, windowWidth: 820 });
+      const h = c.height / c.width * (r.width * k), w = r.width * k;
+      if (el.dataset.pdf === "head") heads[el.dataset.tid] = { c, h, w };
+      y += gap;
+      if (el.dataset.pdf === "rows" && y + h > BOT) { const hh = heads[el.dataset.tid]; pdf.addPage(); y = M; if (hh) { pdf.addImage(img(hh.c), "JPEG", M, y, hh.w, hh.h, undefined, "FAST"); y += hh.h; } }
+      if (el.dataset.pdf === "head" && blocks[i + 1]) { const nh = blocks[i + 1].getBoundingClientRect().height * k; if (y + h + nh > BOT && y > M + 1) { pdf.addPage(); y = M; } }
+      // títulos: no dejarlos solos al final de una página
+      const nextH = heading(el) && blocks[i + 1] ? Math.min(40, blocks[i + 1].getBoundingClientRect().height * k) : 0;
+      if (y + h + nextH > BOT && y > M + 1) { pdf.addPage(); y = M; }
+      if (h <= BOT - y) { pdf.addImage(img(c), "JPEG", M, y, w, h, undefined, "FAST"); y += h; continue; }
+      // bloque más alto que la página: se corta en franjas
+      const pxPerMm = c.width / w; let sy = 0;
+      while (sy < c.height) {
+        const avail = BOT - y, sh = Math.min(c.height - sy, Math.floor(avail * pxPerMm));
+        const part = document.createElement("canvas"); part.width = c.width; part.height = sh; part.getContext("2d").drawImage(c, 0, sy, c.width, sh, 0, 0, c.width, sh);
+        pdf.addImage(img(part), "JPEG", M, y, w, sh / pxPerMm, undefined, "FAST"); sy += sh; y += sh / pxPerMm;
+        if (sy < c.height) { pdf.addPage(); y = M; }
+      }
+    }
+    const n = pdf.getNumberOfPages();
+    for (let i = 1; i <= n; i++) { pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(90, 116, 102); pdf.text(title.length > 90 ? title.slice(0, 89) + "…" : title, M, PH - 7); pdf.text(`Página ${i} de ${n}`, PW - M, PH - 7, { align: "right" }); }
+    return pdf.output("blob");
+  } finally { fr.remove(); }
+}
+$("#b-pdf").addEventListener("click", async () => {
+  const st = $("#rep-st"), btn = $("#b-pdf"); btn.disabled = true;
+  try {
+    st.textContent = "Armando el informe…"; const { html, title } = await buildReport();
+    let blob; try { blob = await buildPdf(html, title, st); }
+    catch (e) { if (/sin conexión/.test(e.message)) { st.textContent = "No se pudo cargar el generador de PDF (necesita internet). Descarga el informe .html y usa su botón «Imprimir o guardar como PDF»."; return; } throw e; }
+    const r = await saveFile(safeName(title) + ".pdf", blob, "application/pdf");
+    st.textContent = r === "ok" ? `PDF guardado (${fmt1(blob.size / 1048576)} MB, tamaño A4).` : "Descarga " + r + ".";
+  } catch (e) { console.error(e); st.textContent = "No se pudo armar el PDF: " + (e?.message || e); }
+  finally { btn.disabled = false; }
+});
+const safeName = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[–—]/g, "-").replace(/[^\w ()\-.]/g, "-").slice(0, 120);
+$("#b-prev").addEventListener("click", async () => { const st = $("#rep-st"); try { st.textContent = "Armando la vista previa…"; const { html } = await buildReport(); const fr = $("#prev"); fr.hidden = false; fr.srcdoc = html; st.textContent = "Vista previa lista. El archivo descargado es igual."; } catch (e) { st.textContent = e.message; } });
+$("#b-html").addEventListener("click", async () => { const st = $("#rep-st"); try { st.textContent = "Armando el informe…"; const { html, title } = await buildReport(); const r = await saveFile(safeName(title) + ".html", new Blob([html], { type: "text/html;charset=utf-8" }), "text/html"); st.textContent = r === "ok" ? `Informe guardado (${fmt1(html.length / 1048576)} MB). Se abre en cualquier navegador, sin conexión, y se puede imprimir a PDF.` : "Descarga " + r + "."; } catch (e) { st.textContent = e.message; } });
+const csv = rows => rows.map(r => r.map(v => { const s = v == null ? "" : String(v); return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(",")).join("\n");
+$("#b-csv").addEventListener("click", async () => {
+  const R = S.R; if (!R) return; const head = ["carpeta", "sitio", "rio", "grupo", "bosque", "sensor", "grabaciones", "dias", "especies", "riqueza_rarefactada", "chao2", "PACC", "PACC_confianza", "avance_PACC", "PICC", "PICC_lo", "PICC_hi", "avance_PICC", "alertas"];
+  const rows = R.sites.map(s => { const e = R.E.get(s), a = R.aves?.sites.find(x => x.s === s), p = R.pacc?.rows.find(r => r.s === s), q = R.picc?.rows.find(r => r.s === s); const r3 = v => v == null ? "" : Math.round(v * 1000) / 1000;
+    return [s.raw, s.name, s.rio, s.grupo, s.bosque, s.sensor, e?.n ?? "", e?.days ?? "", a?.spp.length ?? "", r3(a ? (R.aves.rivers.length > 1 ? a.rRiv : a.rT) : null), r3(a?.chao2), r3(p?.v), p?.conf ?? "", r3(p?.avance), r3(q?.v), r3(q?.lo), r3(q?.hi), r3(q?.avance), R.alerts.filter(x => x.s === s).map(x => x.motivo).join(" | ")]; });
+  const r = await saveFile("bac_resultados_por_sitio.csv", "\uFEFF" + csv([head, ...rows]), "text/csv"); $("#rep-st").textContent = r === "ok" ? "Tabla por sitio guardada." : "Descarga " + r + ".";
+});
+$("#b-val").addEventListener("click", async () => {
+  const R = S.R; if (!R?.det.length) { $("#rep-st").textContent = "No hay detecciones de BirdNET para validar."; return; }
+  const v = BAC.validationSample(R.det, R.P.valPorTramo); const head = Object.keys(v[0] || { especie: "" });
+  const r = await saveFile("bac_muestra_validacion_birdnet.csv", "\uFEFF" + csv([head, ...v.map(o => head.map(h => o[h]))]), "text/csv"); $("#rep-st").textContent = r === "ok" ? `Muestra de validación guardada: ${v.length} detecciones, hasta ${R.P.valPorTramo} por especie y tramo de confianza.` : "Descarga " + r + ".";
+});
+renderInventory(); renderSites();
+})();
+</script>
+</body>
+</html>
