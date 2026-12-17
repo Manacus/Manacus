@@ -127,6 +127,12 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
   .bar select,.bar input[type=search]{width:100%;min-width:0}
   .scale span{white-space:normal;max-width:45%}
 }
+
+/* Controles plegables y barra superior que no tapa el contenido en pantallas pequeñas */
+.bar-toggle{display:block;margin:0 auto 0 20px}
+.bar.off .wrap{display:none}
+.bar.off{padding-bottom:6px}
+@media (max-width:820px){.appbar{position:static}.bar{position:static}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -816,5 +822,11 @@ document.getElementById("esp-filtro").onchange = e => { st.espFiltro = e.target.
 let rzT; window.addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if (location.hash === "#deteccion") drawDeteccion(); }, 250); });
 </script>
 <script src="paginador.js"></script>
+<script>
+(function(){const b=document.querySelector(".bar");if(!b)return;
+const t=document.createElement("button");t.className="chip bar-toggle";t.type="button";
+const set=off=>{b.classList.toggle("off",off);t.textContent=off?"▼ Mostrar filtros":"▲ Ocultar filtros";t.setAttribute("aria-expanded",!off)};
+t.onclick=()=>set(!b.classList.contains("off"));b.insertBefore(t,b.firstChild);set(window.matchMedia("(max-width:650px)").matches);})();
+</script>
 </body>
 </html>
