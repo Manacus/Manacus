@@ -32,6 +32,7 @@ body{background:var(--canvas);color:var(--ink);font:14px/1.5 var(--body)}
 .tabs{display:flex;flex-direction:column;gap:2px}
 .tabs a{display:block;padding:10px 14px;border-radius:999px;color:var(--ink2);text-decoration:none;font-weight:500;font-size:14px}
 .tabs a:hover{background:var(--chip)}
+.navh{padding:14px 14px 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}.navh:first-child{padding-top:4px}
 .tabs a[aria-current="page"]{background:var(--navsel);color:var(--navsel-ink);font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.02em}
 .wrap{max-width:1500px;margin:0 auto;padding:0 20px}
 .band{background:var(--band);padding:22px 0 18px}
@@ -58,7 +59,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,th
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:16px 0 40px}
 .grid>section,.grid>aside{min-width:0}
 @media (max-width:1180px){.grid{grid-template-columns:1fr}}
-@media (max-width:820px){.layout{grid-template-columns:1fr}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.tabs{flex-direction:row;flex-wrap:wrap}}
+@media (max-width:820px){.layout{grid-template-columns:1fr}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.tabs{flex-direction:row;flex-wrap:wrap}.navh{width:100%}}
 .card{background:var(--panel);border-radius:4px;padding:0 16px 16px;box-shadow:0 1px 2px rgba(60,64,67,.15),0 1px 3px 1px rgba(60,64,67,.08);overflow:hidden}
 .card h2{font-family:var(--display);font-weight:400;font-size:18px;margin:0 -16px 12px;padding:9px 16px;background:var(--cyan);color:#fff;text-align:center}
 aside .card h2{text-align:left}
@@ -132,13 +133,14 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
 <div class="layout">
 <aside class="side">
   <nav class="tabs" id="tabs">
-      <a href="#especies">Especies del análisis</a>
+      <div class="navh">Resultados</div>
       <a href="#relacion">Relación con el bosque</a>
       <a href="#rios">Por río</a>
       <a href="#composicion">Composición por sitio</a>
       <a href="#avance">Avance de intervenciones</a>
+      <div class="navh">Detalles</div>
+      <a href="#especies">Especies del análisis</a>
       <a href="#deteccion">Probabilidad de detección</a>
-      <a href="#tabla">Tabla de sitios</a>
       <a href="#grabadoras">Reporte de grabadoras</a>
       <a href="#metodo">Cómo se calcula</a>
     </nav>
@@ -149,7 +151,7 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
     <div class="partners"><span>ASOCAÑA</span><span>CENICAÑA</span><span>MANACUS</span></div>
   </div>
   <h1 style="margin-top:16px">Proporción de Aves de Cobertura Cerrada · PACC</h1>
-  <p class="lede">Monitoreo acústico pasivo ASOCAÑA 2026, ciclo 1: Tramo 1 (8 ríos) y Tramo 2 (7 ríos), detecciones de BirdNET con confianza ≥ 0,6 y días de muestreo estandarizados. Cada tramo se analiza por separado, con su propia meta y sus propios topes. Los parches de bosque alejados del río están excluidos por defecto (botón «Incluir parches en las figuras»). En «Ambos tramos» se ven los dos juntos: cada sitio usa los topes de su tramo y la meta es la mediana de todas las referencias ribereñas, solo como referencia visual (las metas oficiales son las de cada tramo). Elija el tramo, filtre por río y grupo, cambie de indicador y haga clic en un punto o fila para ver la ficha del sitio.</p>
+  <p class="lede">Monitoreo acústico pasivo ASOCAÑA 2026, ciclo 1: Tramo 1 (8 ríos) y Tramo 2 (7 ríos), detecciones de BirdNET con confianza ≥ 0,6 y días de muestreo estandarizados. Cada tramo se analiza por separado, con su propia meta y sus propios topes. Los parches de bosque alejados del río están excluidos por defecto (botón «Incluir parches en las figuras»). En «Ambos tramos» se ven los dos juntos: cada sitio usa los topes de su tramo y la meta es la mediana de todas las referencias ribereñas, solo como referencia visual (las metas oficiales son las de cada tramo). Elija el tramo, filtre por río y grupo, cambie de indicador y haga clic en un punto o una barra para ver la ficha del sitio.</p>
   <p class="lede alerta" id="banner-esp" hidden></p>
   <div class="kpis" id="kpis"></div>
 </div></header>
@@ -311,13 +313,6 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
         <p class="hint">Gris = días de muestreo estandarizados de cada grabadora; verde = días en que BirdNET detectó al menos un ave con confianza ≥ 0,6. Una grabadora con muchos días sin detecciones puede tener una falla. Las barras tenues son grabadoras excluidas.</p>
         <div id="p-grab" class="plot"></div></div>
     </div>
-
-    <div class="view" id="v-tabla">
-      <div class="card"><h2>Tabla de sitios</h2>
-        <p class="hint">Haga clic en un encabezado para ordenar. La tabla respeta los filtros de la barra superior.</p>
-        <div style="margin-bottom:8px"><button class="btn" id="copiar">Copiar tabla (CSV)</button> <span id="copiado" class="hint" role="status"></span></div>
-        <div class="scroll"><table id="t-sitios"></table></div></div>
-    </div>
   </section>
 
   <aside>
@@ -413,7 +408,7 @@ function compute() {
 const GN = {REF: "Referencia ribereña", PAR: "Parche", INT: "Intervención"};
 const MN = {pdc: "PACC", cruda: "PDC cruda", iba: "IBA", plog: "P_log", ppres: "P_presencia"};
 let RIOS = riosDe("T1");
-const st = {excl: new Set(RAW.excl_def.map(e => e.sitio)), tramo: "T1", metric: "pdc", grupos: new Set(["REF", "INT"]), rios: new Set(RIOS), sel: null, sort: {k: "rio", d: 1},
+const st = {excl: new Set(RAW.excl_def.map(e => e.sitio)), tramo: "T1", metric: "pdc", grupos: new Set(["REF", "INT"]), rios: new Set(RIOS), sel: null,
   closed: new Set(RAW.cerrado), open: new Set(RAW.abierto), espFiltro: "todas", espQ: ""};
 const fmt = (x, d = 2) => x == null || isNaN(x) ? "—" : x.toFixed(d).replace(".", ",");
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -477,8 +472,6 @@ function controls() {
   document.getElementById("compmode").onchange = () => drawComp();
   const dl = document.getElementById("lsitios"); dl.innerHTML = D.sitios.map(s => `<option value="${s.sitio}">${s.rio}</option>`).join("");
   document.getElementById("buscar").onchange = e => { const q = e.target.value.toLowerCase(); const s = D.sitios.find(x => x.sitio.toLowerCase() === q) || D.sitios.find(x => x.sitio.toLowerCase().includes(q)); if (s) select(s.sitio); };
-  document.getElementById("copiar").onclick = async () => { const msg = document.getElementById("copiado");
-    try { await navigator.clipboard.writeText(tableCSV()); msg.textContent = "Tabla copiada."; } catch (e) { msg.textContent = "El navegador no permitió copiar."; } };
 }
 // ---------- vista 1 ----------
 function drawRel() {
@@ -588,22 +581,7 @@ function drawIba() {
     colorbar: {thickness: 10, tickfont: {color: css("--ink2")}}, xgap: 3, ygap: 3}],
     layoutBase({margin: {l: 140, r: 20, t: 10, b: 40}, yaxis: Object.assign(layoutBase().yaxis, {autorange: "reversed"})}), CFG);
 }
-// ---------- vista 6 ----------
-const COLS = [["rio", "Río"], ["sitio", "Sitio"], ["g", "Grupo"], ["bosque", "% bosque"], ["dias", "Días"], ["det", "Detecciones"], ["sc", "Spp. cerrado"],
-  ["sa", "Spp. abierto"], ["plog", "P_log"], ["ppres", "P_presencia"], ["pdc", "PACC"], ["conf", "Confianza"]];
-function sortedRows() { const {k, d} = st.sort; return filt().slice().sort((a, b) => { const x = a[k], y = b[k];
-  if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * d; }); }
-function drawTabla() {
-  const R = sortedRows(), num = new Set(["bosque", "dias", "det", "sc", "sa", "cruda", "plog", "ppres", "pdc", "iba"]);
-  document.getElementById("t-sitios").innerHTML = `<thead><tr>${COLS.map(([k, l]) => `<th tabindex="0" data-k="${k}" class="${num.has(k) ? "num" : ""}" aria-sort="${st.sort.k === k ? (st.sort.d > 0 ? "ascending" : "descending") : "none"}">${l}</th>`).join("")}</tr></thead>
-   <tbody>${R.map(s => `<tr data-s="${s.sitio}" class="${s.sitio === st.sel ? "sel" : ""}">${COLS.map(([k]) => {
-     const v = s[k]; if (k === "g") return `<td><span class="pill ${v}">${GN[v]}</span></td>`;
-     return `<td class="${num.has(k) ? "num" : ""}">${typeof v === "number" ? (["dias", "det", "sc", "sa"].includes(k) ? v : fmt(v, k === "bosque" ? 1 : 2)) : (v ?? "—")}</td>`; }).join("")}</tr>`).join("")}</tbody>`;
-}
-function tableCSV() { return [COLS.map(c => c[1]).join(","), ...sortedRows().map(s => COLS.map(([k]) => k === "g" ? GN[s.g] : (s[k] ?? "")).join(","))].join("\n"); }
-document.addEventListener("click", e => { if (e.target.closest("#volver")) { st.sel = null; ficha(); route(); return; } const th = e.target.closest("#t-sitios th"); if (th) { const k = th.dataset.k; st.sort = {k, d: st.sort.k === k ? -st.sort.d : 1}; drawTabla(); return; }
-  const tr = e.target.closest("#t-sitios tbody tr"); if (tr) select(tr.dataset.s); });
-document.addEventListener("keydown", e => { const th = e.target.closest && e.target.closest("#t-sitios th"); if (th && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); th.click(); } });
+document.addEventListener("click", e => { if (e.target.closest("#volver")) { st.sel = null; ficha(); route(); } });
 // ---------- ficha ----------
 function resumen() {
   const S = filt(), m = st.metric, gs = ["REF", "PAR", "INT"].filter(g => st.grupos.has(g));
@@ -615,7 +593,7 @@ function resumen() {
   const ints = S.filter(x => x.g === "INT");
   document.getElementById("ficha").innerHTML = `
     <h2>Resumen de los sitios filtrados</h2>
-    <p class="hint" style="margin:0">${S.length} sitios · ${st.rios.size === RIOS.length ? RIOS.length + " ríos" : [...st.rios].join(", ")}. Haga clic en un punto, una barra o una fila para ver la ficha de un sitio.</p>
+    <p class="hint" style="margin:0">${S.length} sitios · ${st.rios.size === RIOS.length ? RIOS.length + " ríos" : [...st.rios].join(", ")}. Haga clic en un punto o una barra, o busque el sitio arriba, para ver la ficha de un sitio.</p>
     <div class="metrics" style="grid-template-columns:1fr">
       ${gs.map(g => { const x = S.filter(y => y.g === g); return `<div><span><span class="pill ${g}">${GN[g]}</span> n = ${x.length}</span><b style="margin-left:auto">mediana ${fmt(med(x.map(val)))} · media ${fmt(mean(x.map(val)))}</b></div>`; }).join("")}
       <div><span>% bosque medio</span><b>${fmt(mean(S.map(x => x.bosque)), 1)}</b></div>
@@ -659,7 +637,7 @@ function ficha() {
     layoutBase({showlegend: false, margin: {l: 160, r: 10, t: 4, b: 36}, xaxis: Object.assign(layoutBase().xaxis, {type: "log", tickvals: [0.01, 0.1, 1, 10, 100], ticktext: ["0,01", "0,1", "1", "10", "100"], title: {text: "det./día (log)"}}),
       yaxis: Object.assign(layoutBase().yaxis, {autorange: "reversed", tickfont: {size: 11, color: css("--ink2")}})}), CFG);
 }
-function select(id) { st.sel = id; ficha(); const v = location.hash.slice(1) || "relacion"; if (v === "relacion") drawRel(); if (v === "tabla") drawTabla(); }
+function select(id) { st.sel = id; ficha(); const v = location.hash.slice(1) || "relacion"; if (v === "relacion") drawRel(); }
 // ---------- vista método ----------
 const ROB = [["Proporción cruda (detecciones)", 0.815, 0.45, 0.79], ["log(1 + tasa)", 0.799, 0.304, 0.703], ["Tope por especie (P90)", 0.817, 0.375, 0.782], ["log + tope P90", 0.796, 0.267, 0.69], ["Presencia (proporción de especies)", 0.685, 0.073, 0.333], ["Híbrido: ½ log con tope + ½ presencia (PACC)", 0.776, 0.17, 0.428]];
 function drawMetodo() {
@@ -806,14 +784,14 @@ function exclCambio() { EXV++; RIOS = riosDe(st.tramo, st.excl); st.rios = new S
 document.addEventListener("change", e => { const c = e.target.closest("[data-excl]"); if (!c) return; c.checked ? st.excl.delete(c.dataset.excl) : st.excl.add(c.dataset.excl); exclCambio(); });
 document.addEventListener("click", e => { if (e.target.closest("#excl-reset")) { st.excl = new Set(RAW.excl_def.map(x => x.sitio)); exclCambio(); } });
 // ---------- navegación ----------
-const VIEWS = ["especies", "relacion", "rios", "composicion", "avance", "deteccion", "tabla", "grabadoras", "metodo"];
+const VIEWS = ["relacion", "rios", "composicion", "avance", "especies", "deteccion", "grabadoras", "metodo"];
 function route() { if (location.hash === "#ocupacion") history.replaceState(null, "", "#deteccion"); const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "relacion";
   VIEWS.forEach(x => document.getElementById("v-" + x).classList.toggle("on", x === v));
   document.querySelectorAll("#tabs a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false"));
   document.querySelector("main.grid").classList.toggle("full", ["especies", "deteccion", "grabadoras", "metodo"].includes(v));
   const act = document.querySelector('#tabs a[aria-current="page"]'); document.getElementById("pagina").textContent = `${act.textContent.toUpperCase()} (página ${VIEWS.indexOf(v) + 1} de ${VIEWS.length})`;
   draw(v); }
-function draw(v) { ({relacion: drawRel, rios: drawRios, composicion: drawComp, avance: drawAv, tabla: drawTabla, metodo: drawMetodo, especies: drawEspecies, deteccion: drawDeteccion, grabadoras: drawGrab})[v](); }
+function draw(v) { ({relacion: drawRel, rios: drawRios, composicion: drawComp, avance: drawAv, metodo: drawMetodo, especies: drawEspecies, deteccion: drawDeteccion, grabadoras: drawGrab})[v](); }
 function render() { route(); if (!st.sel) ficha(); }
 window.addEventListener("hashchange", route);
 new MutationObserver(() => { route(); ficha(); }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
