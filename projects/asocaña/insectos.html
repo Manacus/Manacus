@@ -31,6 +31,7 @@ body{background:var(--canvas);color:var(--ink);font:14px/1.5 var(--body)}
 .tabs{display:flex;flex-direction:column;gap:2px}
 .tabs a{display:block;padding:10px 14px;border-radius:999px;color:var(--ink2);text-decoration:none;font-weight:500;font-size:14px}
 .tabs a:hover{background:var(--chip)}
+.navh{padding:14px 14px 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}.navh:first-child{padding-top:4px}
 .tabs a[aria-current="page"]{background:var(--navsel);color:var(--navsel-ink);font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.02em}
 .wrap{max-width:1500px;margin:0 auto;padding:0 20px}
 .band{background:var(--band);padding:22px 0 18px}
@@ -56,7 +57,7 @@ select,input[type=search]{font:inherit;color:var(--ink3);background:var(--panel)
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,th:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:16px 0 40px}
 @media (max-width:1180px){.grid{grid-template-columns:1fr}}
-@media (max-width:820px){.layout{grid-template-columns:1fr}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.tabs{flex-direction:row;flex-wrap:wrap}}
+@media (max-width:820px){.layout{grid-template-columns:1fr}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.tabs{flex-direction:row;flex-wrap:wrap}.navh{width:100%}}
 .card{background:var(--panel);border-radius:4px;padding:0 16px 16px;box-shadow:0 1px 2px rgba(60,64,67,.15),0 1px 3px 1px rgba(60,64,67,.08);overflow:hidden}
 .card h2{font-family:var(--display);font-weight:400;font-size:18px;margin:0 -16px 12px;padding:9px 16px;background:var(--cyan);color:#fff;text-align:center}
 aside .card h2{text-align:left}
@@ -128,22 +129,23 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
 <div class="layout">
 <aside class="side">
   <nav class="tabs" id="tabs">
-    <a href="#sonotipos">Sonotipos del análisis</a>
-    <a href="#horario">Perfil horario</a>
-    <a href="#relacion">Relación con el bosque</a>
-    <a href="#rios">Por río</a>
-    <a href="#composicion">Composición por sitio</a>
-    <a href="#avance">Avance de intervenciones</a>
-    <a href="#tabla">Tabla de sitios</a>
-    <a href="#grabadoras">Reporte de grabadoras</a>
-    <a href="#metodo">Cómo se calcula</a>
-  </nav>
+      <div class="navh">Resultados</div>
+      <a href="#relacion">Relación con el bosque</a>
+      <a href="#rios">Por río</a>
+      <a href="#composicion">Composición por sitio</a>
+      <a href="#avance">Avance de intervenciones</a>
+      <div class="navh">Detalles</div>
+      <a href="#sonotipos">Sonotipos del análisis</a>
+      <a href="#horario">Perfil horario</a>
+      <a href="#grabadoras">Reporte de grabadoras</a>
+      <a href="#metodo">Cómo se calcula</a>
+    </nav>
 </aside>
 <div>
 <header class="band"><div class="wrap">
   <div class="row"><div class="partners"><span>ASOCAÑA</span><span>CENICAÑA</span><span>MANACUS</span></div></div>
   <h1 style="margin-top:16px">Indicador acústico de cobertura cerrada · Proporción de insectos de cobertura cerrada (PICC)</h1>
-  <p class="lede">La proporción de insectos de cobertura cerrada (PICC) compara la actividad de los sonotipos de insectos de bosque (H1 y N4) con la de los sonotipos de cobertura abierta (A y, desde dic. 2026, el nuevo N9), con el detector local corrido sobre los dos tramos del ciclo 1: 15 ríos, ~12 días × 48 grabaciones de 1 minuto por sitio. Elija el tramo, filtre por río y grupo, y haga clic en un punto o fila para ver la ficha del sitio. Los parches están excluidos por defecto.</p>
+  <p class="lede">La proporción de insectos de cobertura cerrada (PICC) compara la actividad de los sonotipos de insectos de bosque (H1 y N4) con la de los sonotipos de cobertura abierta (A y, desde dic. 2026, el nuevo N9), con el detector local corrido sobre los dos tramos del ciclo 1: 15 ríos, ~12 días × 48 grabaciones de 1 minuto por sitio. Elija el tramo, filtre por río y grupo, y haga clic en un punto o una barra para ver la ficha del sitio. Los parches están excluidos por defecto.</p>
   <p class="lede alerta"><b>Novedad con el tramo 2:</b> el sonotipo nocturno N9 (chirrido pulsado de 4,7–4,9 kHz) suena más en las intervenciones en los dos tramos y entra en el grupo abierto. Con él la separación entre referencias e intervenciones sube de AUC 0,85 a 0,92 y la relación con el bosque dentro de las intervenciones de ρ 0,32 a 0,44 (tramos 1 y 2 juntos, con San José Garcés; las cifras de arriba ya la excluyen).</p>
   <div class="kpis" id="kpis"></div>
 </div></header>
@@ -218,13 +220,6 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
         <div id="p-grab" class="plot"></div></div>
     </div>
 
-    <div class="view" id="v-tabla">
-      <div class="card"><h2>Tabla de sitios</h2>
-        <p class="hint">Haga clic en un encabezado para ordenar. La tabla respeta los filtros y la medida de la barra superior.</p>
-        <div style="margin-bottom:8px"><button class="btn" id="copiar">Copiar tabla (CSV)</button> <span id="copiado" class="hint" role="status"></span></div>
-        <div class="scroll"><table id="t-sitios"></table></div></div>
-    </div>
-
     <div class="view" id="v-metodo">
       <div class="card prose"><h2>Qué cambió con el tramo 2 y el sonotipo N9</h2>
         <p>Con los resultados del tramo 2 se corrieron dos detectores nuevos (N8 y N9) sobre los dos tramos (T1: 30.634 grabaciones; T2: corrida del 14-dic con A, H1, N4, N8 y N9). Comparación entre el indicador anterior (H1, N4 frente a A) y el vigente (H1, N4 frente a A, N9):</p>
@@ -284,8 +279,8 @@ const SC = () => RAW.sitios.filter(enCj);
 const EXDEF = () => new Set(RAW.excl_def.map(e => e.id)), MOT = Object.fromEntries(RAW.excl_def.map(e => [e.id, e.motivo]));
 const riosDe = (c, ex = EXDEF()) => [...new Set(RAW.sitios.filter(s => (c === "T1+T2" || s.tramo === c) && !ex.has(s.id)).map(s => s.rio))].sort();
 let RIOS = riosDe("T1+T2");
-const VIEWS = ["sonotipos", "horario", "relacion", "rios", "composicion", "avance", "tabla", "grabadoras", "metodo"];
-const st = {excl: EXDEF(), conj: "T1+T2", med: "act", color: "bosque", grupos: new Set(["REF", "INT"]), rios: new Set(RIOS), sel: null, sort: {k: "rio", d: 1}};
+const VIEWS = ["relacion", "rios", "composicion", "avance", "sonotipos", "horario", "grabadoras", "metodo"];
+const st = {excl: EXDEF(), conj: "T1+T2", med: "act", color: "bosque", grupos: new Set(["REF", "INT"]), rios: new Set(RIOS), sel: null};
 const fmt = (x, d = 2) => x == null || isNaN(x) ? "—" : x.toFixed(d).replace(".", ",");
 const fp = p => p < 0.001 ? "p < 0,001" : "p = " + fmt(p, 3);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -391,8 +386,6 @@ function controls() {
   listaSitios();
   document.getElementById("buscar").onchange = e => { const q = e.target.value.toLowerCase(); const s = SC().find(x => nm(x).toLowerCase() === q) || SC().find(x => nm(x).toLowerCase().includes(q)); if (s) select(s.id); };
   const ss = document.getElementById("son-sel"); ss.innerHTML = RAW.tamizaje.T1.map(t => `<option value="${t.k}">${t.k} · ${t.nombre}</option>`).join(""); ss.value = "N9"; ss.onchange = drawHorario;
-  document.getElementById("copiar").onclick = async () => { const msg = document.getElementById("copiado");
-    try { await navigator.clipboard.writeText(tableCSV()); msg.textContent = "Tabla copiada."; } catch (e) { msg.textContent = "El navegador no permitió copiar."; } };
 }
 // ---------- a) tamizaje ----------
 function drawTam() {
@@ -467,20 +460,7 @@ function drawAv() {
     annotations: [{x: m.meta, yref: "paper", y: 1, yanchor: "bottom", text: `<b>meta ${fmt(m.meta)}</b>`, showarrow: false, font: {color: css("--accent")}}],
     xaxis: ax(layoutBase().xaxis, {title: {text: "PICC"}, range: [0, 1.18]}), yaxis: ax(layoutBase().yaxis, {automargin: true, tickfont: {size: 11.5, color: css("--ink2")}})}), CFG).then(bindClick);
 }
-// ---------- tabla ----------
-const COLS = [["rio", "Río"], ["sitio", "Sitio"], ["g", "Grupo"], ["bosque", "% bosque"], ["dias", "Días"], ["pic", "PICC"], ["C", "C (cerrado)"], ["O", "O (abierto)"], ["H1", "H1"], ["N4", "N4"], ["A", "A"], ["N9", "N9"], ["av", "% de la meta"], ["pdc", "PDC aves"], ["conf", "Confianza"]];
-const NUM = new Set(["bosque", "dias", "pic", "C", "O", "H1", "N4", "A", "N9", "av", "pdc"]);
-const fila = s => Object.assign({}, s, {sitio: nm(s), pic: V(s), C: V(s, "C"), O: V(s, "O"), H1: V(s, "H1"), N4: V(s, "N4"), A: V(s, "A"), N9: V(s, "N9"), av: s.g === "INT" ? 100 * V(s) / M().meta : null});
-function sortedRows() { const {k, d} = st.sort; return filt().map(fila).sort((a, b) => { const x = a[k], y = b[k]; return x == null ? 1 : y == null ? -1 : (x < y ? -d : x > y ? d : 0); }); }
-function cell(k, v) { if (k === "g") return GN[v]; if (k === "bosque" || k === "av") return fmt(v, 0); if (k === "dias") return v; if (["H1", "N4", "A", "N9"].includes(k)) return fmt(v, 3); return NUM.has(k) ? fmt(v) : v; }
-function drawTabla() {
-  const R = sortedRows();
-  document.getElementById("t-sitios").innerHTML = `<thead><tr>${COLS.map(([k, l]) => `<th tabindex="0" data-k="${k}" class="${NUM.has(k) ? "num" : ""}" aria-sort="${st.sort.k === k ? (st.sort.d > 0 ? "ascending" : "descending") : "none"}">${l}${st.sort.k === k ? (st.sort.d > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
-    <tbody>${R.map(s => `<tr data-id="${s.id}" class="${s.id === st.sel ? "sel" : ""}">${COLS.map(([k]) => `<td class="${NUM.has(k) ? "num" : ""}">${cell(k, s[k])}</td>`).join("")}</tr>`).join("")}</tbody>`;
-}
-function tableCSV() { return [COLS.map(c => c[1]).join(","), ...sortedRows().map(s => COLS.map(([k]) => k === "g" ? GN[s.g] : (s[k] ?? "")).join(","))].join("\n"); }
-document.addEventListener("click", e => { const th = e.target.closest("#t-sitios th"); if (th) { const k = th.dataset.k; st.sort = {k, d: st.sort.k === k ? -st.sort.d : 1}; drawTabla(); return; }
-  const tr = e.target.closest("#t-sitios tbody tr"); if (tr) select(tr.dataset.id); if (e.target.closest("#volver")) { st.sel = null; ficha(); route(); } });
+document.addEventListener("click", e => { if (e.target.closest("#volver")) { st.sel = null; ficha(); route(); } });
 // ---------- método ----------
 function drawMetodo() { const m = M();
   document.getElementById("m-meta").textContent = `${fmt(medOf("T1").meta)} en el tramo 1, ${fmt(medOf("T2").meta)} en el tramo 2 y ${fmt(medOf("T1+T2").meta)} con los dos tramos juntos`;
@@ -492,7 +472,7 @@ function drawMetodo() { const m = M();
 function ficha() {
   const el = document.getElementById("ficha"), s = RAW.sitios.find(t => t.id === st.sel && enCj(t)), m = M();
   if (!s) { const S = filt(), med = g => { const v = S.filter(t => t.g === g).map(t => V(t)).sort((a, b) => a - b); return v.length ? (v[Math.floor((v.length - 1) / 2)] + v[Math.ceil((v.length - 1) / 2)]) / 2 : null; };
-    el.innerHTML = `<h2>Resumen de los sitios filtrados</h2><p class="hint" style="margin:0">${S.length} sitios · ${st.rios.size === RIOS.length ? RIOS.length + " ríos" : [...st.rios].join(", ")}. Haga clic en un punto, una barra o una fila para ver la ficha de un sitio.</p>
+    el.innerHTML = `<h2>Resumen de los sitios filtrados</h2><p class="hint" style="margin:0">${S.length} sitios · ${st.rios.size === RIOS.length ? RIOS.length + " ríos" : [...st.rios].join(", ")}. Haga clic en un punto o una barra, o busque el sitio arriba, para ver la ficha de un sitio.</p>
       <div class="metrics">${["REF", "PAR", "INT"].filter(g => st.grupos.has(g)).map(g => `<div><span>Mediana ${GN[g].toLowerCase()}</span><b>${fmt(med(g))}</b></div>`).join("")}
       <div><span>Meta</span><b>${fmt(m.meta)}</b></div><div><span>Brecha REF − INT</span><b>${fmt(m.brecha)}</b></div><div><span>REF &gt; INT</span><b>${m.rios} ríos</b></div><div><span>AUC</span><b>${fmt(m.auc)}</b></div></div>`; return; }
   const av = V(s) / m.meta * 100;
@@ -583,7 +563,7 @@ function route() { const v = VIEWS.includes(location.hash.slice(1)) ? location.h
   document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + v));
   document.querySelectorAll("#tabs a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false"));
   document.getElementById("main").classList.toggle("full", ["sonotipos", "grabadoras", "metodo"].includes(v));
-  ({sonotipos: drawTam, horario: drawHorario, relacion: drawRel, rios: drawRios, composicion: drawComp, avance: drawAv, tabla: drawTabla, grabadoras: drawGrab, metodo: drawMetodo})[v](); }
+  ({sonotipos: drawTam, horario: drawHorario, relacion: drawRel, rios: drawRios, composicion: drawComp, avance: drawAv, grabadoras: drawGrab, metodo: drawMetodo})[v](); }
 function render() { route(); ficha(); }
 addEventListener("hashchange", () => { if (location.hash === "#deteccion") history.replaceState(null, "", "#relacion"); route(); });
 topesP90(); kpis(); controls(); render();
