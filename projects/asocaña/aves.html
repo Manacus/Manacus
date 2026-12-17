@@ -172,7 +172,7 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
     <div class="partners"><span>ASOCAÑA</span><span>CENICAÑA</span><span>MANACUS</span></div>
   </div>
   <h1 style="margin-top:16px">Proporción de Aves de Cobertura Cerrada · PACC</h1>
-  <p class="lede">Monitoreo acústico pasivo ASOCAÑA 2026, ciclo 1: Tramo 1 (8 ríos) y Tramo 2 (7 ríos), detecciones de BirdNET con confianza ≥ 0,6 y días de muestreo estandarizados. Cada tramo se analiza por separado, con su propia meta y sus propios topes. Los parches de bosque alejados del río están excluidos por defecto (botón «Incluir parches en las figuras»). En «Ambos tramos» se ven los dos juntos: cada sitio usa los topes de su tramo y la meta es la mediana de todas las referencias ribereñas, solo como referencia visual (las metas oficiales son las de cada tramo). Elija el tramo, filtre por río y grupo, cambie de indicador y haga clic en un punto o una barra para ver la ficha del sitio.</p>
+  <p class="lede">Monitoreo acústico pasivo ASOCAÑA 2026, ciclo 1: Tramo 1 (8 ríos) y Tramo 2 (7 ríos), detecciones de BirdNET con confianza > 0,6 y días de muestreo estandarizados. Cada tramo se analiza por separado, con su propia meta y sus propios topes. Los parches de bosque alejados del río están excluidos por defecto (botón «Incluir parches en las figuras»). En «Ambos tramos» se ven los dos juntos: cada sitio usa los topes de su tramo y la meta es la mediana de todas las referencias ribereñas, solo como referencia visual (las metas oficiales son las de cada tramo). Elija el tramo, filtre por río y grupo, cambie de indicador y haga clic en un punto o una barra para ver la ficha del sitio.</p>
   <p class="lede alerta" id="banner-esp" hidden></p>
   <div class="kpis" id="kpis"></div>
 </div></header>
@@ -251,7 +251,7 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
     <div class="view" id="v-metodo">
       <div class="card prose">
         <h2>Resultado del análisis por tramo (ciclo 1, con las exclusiones por defecto)</h2>
-        <p>Lista de 12 especies de bosque (las 11 vigentes más <i>Myiodynastes maculatus</i>) y 8 abiertas, topes P90 de la línea base de cada tramo y confianza BirdNET ≥ 0,6, sin las grabadoras excluidas por defecto en la pestaña «Reporte de grabadoras». Si cambia las especies o las grabadoras, las cifras de las tarjetas se recalculan pero esta tabla no.</p>
+        <p>Lista de 12 especies de bosque (las 11 vigentes más <i>Myiodynastes maculatus</i>) y 8 abiertas, topes P90 de la línea base de cada tramo y confianza BirdNET > 0,6, sin las grabadoras excluidas por defecto en la pestaña «Reporte de grabadoras». Si cambia las especies o las grabadoras, las cifras de las tarjetas se recalculan pero esta tabla no.</p>
         <div class="scroll"><table><thead><tr><th></th><th class="num">Tramo 1</th><th class="num">Tramo 2</th></tr></thead><tbody>
           <tr><td>Sitios con PACC (REF / parche / INT)</td><td class="num">18 / 5 / 26</td><td class="num">22 / 2 / 21</td></tr>
           <tr><td>Meta (mediana de referencias)</td><td class="num">0,597</td><td class="num">0,579</td></tr>
@@ -272,7 +272,7 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
       <div class="card prose">
         <h2>Qué mide la PACC</h2>
         <p>La <b>Proporción de Aves de Cobertura Cerrada (PACC)</b> responde a una pregunta directa: de todo lo que se escucha de las aves indicadoras en un sitio, ¿qué parte corresponde a especies de bosque? Va de <b>0</b> (solo se oyen especies de áreas abiertas) a <b>1</b> (solo especies de bosque). Está <b>blindada contra picos de detección</b>: está diseñada para que un solo individuo que canta sin parar cerca del grabador no domine el resultado.</p>
-        <p>Se calcula con las detecciones de BirdNET (confianza ≥ 0,6) en los días de muestreo estandarizados de cada sensor (10–12 días, 48 grabaciones de 1 minuto por día).</p>
+        <p>Se calcula con las detecciones de BirdNET (confianza > 0,6) en los días de muestreo estandarizados de cada sensor (10–12 días, 48 grabaciones de 1 minuto por día).</p>
       </div>
       <div class="card prose">
         <h2>Especies indicadoras</h2>
@@ -331,7 +331,7 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
         <div style="margin-bottom:8px"><button class="btn" id="excl-reset">Restablecer las exclusiones por defecto</button> <span id="excl-resumen" class="hint"></span></div>
         <div class="scroll"><table id="t-grab"></table></div></div>
       <div class="card"><h2>Días de muestreo y días con detecciones por grabadora</h2>
-        <p class="hint">Gris = días de muestreo estandarizados de cada grabadora; verde = días en que BirdNET detectó al menos un ave con confianza ≥ 0,6. Una grabadora con muchos días sin detecciones puede tener una falla. Las barras tenues son grabadoras excluidas.</p>
+        <p class="hint">Gris = días de muestreo estandarizados de cada grabadora; verde = días en que BirdNET detectó al menos un ave con confianza > 0,6. Una grabadora con muchos días sin detecciones puede tener una falla. Las barras tenues son grabadoras excluidas.</p>
         <div id="p-grab" class="plot"></div></div>
     </div>
   </section>
@@ -783,7 +783,7 @@ function drawDeteccion() {
   const v = variante(), S = SI().filter(s => v === "con" || s.g !== "PAR");
   const items = SP.map((sp, k) => { const j = PIX[sp]; return {titulo: `<i>${sp}</i>`, grupo: k < NC ? "cerrado" : "abierto", col: k < NC ? css("--ref-dk") : css("--int"), o: detM(j),
     pts: S.map(s => ({x: s.bosque, y: s.d[j] / s.dias, id: s.sitio, txt: `${s.sitio} · ${s.rio}<br>detectada ${s.d[j]} de ${s.dias} días (bosque ${fmt(s.bosque, 0)} %)`}))}; });
-  document.getElementById("h-occ").textContent = `Probabilidad de detección diaria = fracción de los días de muestreo en que BirdNET detectó la especie (confianza ≥ 0,6) en cada sitio. Curva = modelo logístico cuasi-binomial p(det) ~ % de bosque, ponderado por los días de cada sitio; banda = IC 95 %. ${NT[st.tramo]}, ${S.length} sitios ${v === "con" ? "(con parches)" : "(sin parches)"}. Línea continua = efecto significativo (p ≤ 0,05); discontinua gris = sin efecto. Puntos = sitios (color = % de bosque). ${items.filter(it => detSig(it.o)).length} de ${items.length} especies con efecto significativo. Los modelos no cambian con el filtro de ríos.`;
+  document.getElementById("h-occ").textContent = `Probabilidad de detección diaria = fracción de los días de muestreo en que BirdNET detectó la especie (confianza > 0,6) en cada sitio. Curva = modelo logístico cuasi-binomial p(det) ~ % de bosque, ponderado por los días de cada sitio; banda = IC 95 %. ${NT[st.tramo]}, ${S.length} sitios ${v === "con" ? "(con parches)" : "(sin parches)"}. Línea continua = efecto significativo (p ≤ 0,05); discontinua gris = sin efecto. Puntos = sitios (color = % de bosque). ${items.filter(it => detSig(it.o)).length} de ${items.length} especies con efecto significativo. Los modelos no cambian con el filtro de ríos.`;
   gridDet("p-occ", items); tablaDet("t-occ", items, "Especie");
 }
 // ---------- reporte de grabadoras ----------
