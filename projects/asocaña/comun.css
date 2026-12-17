@@ -60,3 +60,4 @@ tbody tr{cursor:pointer}
 tbody tr:hover td{background:var(--chip)}
 .mut{color:var(--ink2)}
 @media (max-width:700px){.appbar nav{margin-left:0}}
+@media (max-width:700px){.appbar{position:static}}

@@ -20,7 +20,9 @@
 .rlab{background:rgba(255,255,255,.88);border:1px solid #38bdf8;color:#0b5d82;font:700 11px Roboto,Arial,sans-serif;padding:1px 5px;border-radius:3px;white-space:nowrap}
 .pop b{font-weight:500}.pop table{margin:4px 0;font-size:13px}.pop td{padding:1px 6px 1px 0;border:0}
 .pop .ex{color:#880e4f;font-size:12px;margin-top:4px}
-@media (max-width:700px){#mapa{height:400px}}
+@media (max-width:700px){#mapa{height:400px}.rlab{font-size:9px;padding:0 3px}.legend{font-size:11px;padding:6px 8px}}
+.legend button{font:inherit;font-weight:700;border:0;background:none;padding:0;cursor:pointer;display:block;width:100%;text-align:left}
+.legend.min .cuerpo{display:none}
 .steps li{margin:4px 0}
 .formula{background:var(--chip);border-radius:4px;padding:6px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;display:inline-block;margin:4px 0}
 </style>
@@ -143,6 +145,7 @@ document.getElementById("kpis").innerHTML = [
 ].map(([a,b]) => `<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join("");
 
 // ---- mapa
+const ANGOSTO = window.matchMedia("(max-width:700px)").matches;
 const map = L.map("mapa", {zoomSnap:.25, preferCanvas:false});
 const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {maxZoom:18, attribution:"Imagen: Esri, Maxar, Earthstar Geographics"}).addTo(map);
 const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"© OpenStreetMap"});
@@ -150,7 +153,7 @@ const riosL = L.geoJSON(M.rios, {
   style: f => f.properties.k === "r" ? {color:"#38bdf8", weight:1.6, opacity:.9} : {color:"#7dd3fc", weight:1, opacity:.8},
   onEachFeature: (f, l) => l.bindTooltip(f.properties.n, {sticky:true})
 }).addTo(map);
-const etiq = L.layerGroup().addTo(map);
+const etiq = L.layerGroup(); if (!ANGOSTO) etiq.addTo(map);
 const grupos = {};
 S.forEach(s => { const k = s.t + "|" + s.rio; (grupos[k] = grupos[k] || []).push(s); });
 Object.entries(grupos).forEach(([k, a]) => {
@@ -158,10 +161,14 @@ Object.entries(grupos).forEach(([k, a]) => {
   etiq.addLayer(L.marker([la, lo], {interactive:false, icon:L.divIcon({className:"", html:`<span class="rlab">${a[0].rio} · T${a[0].t.slice(1)}</span>`, iconSize:null, iconAnchor:[-8,-10]})}));
 });
 const capa = L.layerGroup().addTo(map);
-L.control.layers({"Satélite (Esri)":sat, "Mapa (OpenStreetMap)":osm}, {"Ríos":riosL, "Nombres de los ríos":etiq, "Sitios de muestreo":capa}, {collapsed:false}).addTo(map);
+L.control.layers({"Satélite (Esri)":sat, "Mapa (OpenStreetMap)":osm}, {"Ríos":riosL, "Nombres de los ríos":etiq, "Sitios de muestreo":capa}, {collapsed:ANGOSTO}).addTo(map);
 L.control.scale({imperial:false}).addTo(map);
 const leg = L.control({position:"bottomleft"});
-leg.onAdd = () => { const d = L.DomUtil.create("div", "legend"); d.id = "leg"; return d; };
+leg.onAdd = () => { const d = L.DomUtil.create("div", "legend" + (ANGOSTO ? " min" : "")); d.id = "leg";
+  d.innerHTML = '<button type="button" id="leg-t" aria-expanded="' + !ANGOSTO + '">Leyenda ' + (ANGOSTO ? "▸" : "▾") + '</button><div class="cuerpo" id="leg-c"></div>';
+  L.DomEvent.disableClickPropagation(d);
+  d.querySelector("button").onclick = e => { const m = d.classList.toggle("min"); e.target.textContent = "Leyenda " + (m ? "▸" : "▾"); e.target.setAttribute("aria-expanded", !m); };
+  return d; };
 leg.addTo(map);
 
 const st = {tramo:"", rio:"", grupos:new Set(["REF","PAR","INT"]), color:"g", excl:false};
@@ -194,7 +201,7 @@ function leyenda(n){
   if (st.color === "g") c = `<div><span class="dot" style="background:#26d07c"></span>Referencia</div><div><span class="dot" style="background:#26d07c;border:3px solid #8e6fd6;width:8px;height:8px"></span>Parche de bosque</div><div><span class="dot" style="background:#f12391"></span>Intervención</div>`;
   else { const sc = st.color === "b" ? forest : seq, lab = st.color === "b" ? ["0 %","100 %"] : ["0","1"];
     c = `<div style="display:flex;align-items:center;gap:6px">${lab[0]}<span style="display:inline-block;width:110px;height:10px;background:linear-gradient(90deg,${sc.join(",")})"></span>${lab[1]}</div><div><span class="dot" style="background:#bdbdbd"></span>sin dato</div>`; }
-  document.getElementById("leg").innerHTML = `<div class="ttl">${{g:"Tratamiento",b:"% de bosque",pa:"PACC (aves)",pi:"PICC (insectos)"}[st.color]}</div>${c}<div class="ttl" style="margin-top:6px">Tamaño: % de bosque</div><div class="sz">${sz}</div><div>${n} puntos</div>`;
+  document.getElementById("leg-c").innerHTML = `<div class="ttl">${{g:"Tratamiento",b:"% de bosque",pa:"PACC (aves)",pi:"PICC (insectos)"}[st.color]}</div>${c}<div class="ttl" style="margin-top:6px">Tamaño: % de bosque</div><div class="sz">${sz}</div><div>${n} puntos</div>`;
 }
 document.getElementById("f-tramo").onchange = e => { st.tramo = e.target.value; rioOpts(); dibujar(); };
 rioSel.onchange = e => { st.rio = e.target.value; dibujar(); };
@@ -207,6 +214,5 @@ rioOpts(); dibujar(); zc();
 window.__mapa = {map, S};
 })();
 </script>
-<script src="paginador.js"></script>
 </body>
 </html>
