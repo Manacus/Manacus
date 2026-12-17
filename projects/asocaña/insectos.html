@@ -22,10 +22,15 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--canvas);color:var(--ink);font:14px/1.5 var(--body)}
-.appbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.appbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;min-height:56px;flex-wrap:wrap;padding:6px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .appbar .logo{width:28px;height:28px;flex:none}
 .appbar .t1{font-size:16px;letter-spacing:.02em;color:var(--ink3);line-height:1.2}
 .appbar .t2{font-size:12px;color:var(--ink2)}
+.appbar .topnav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+.appbar .topnav a{padding:8px 14px;border-radius:999px;color:var(--ink2);text-decoration:none;font-weight:500;font-size:14px}
+.appbar .topnav a:hover{background:var(--chip)}
+.appbar .topnav a[aria-current="page"]{background:var(--navsel);color:var(--navsel-ink);font-weight:700}
+
 .layout{display:grid;grid-template-columns:230px minmax(0,1fr)}
 .side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:10px 8px}
 .tabs{display:flex;flex-direction:column;gap:2px}
@@ -125,6 +130,14 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
 <div class="appbar">
   <svg class="logo" viewBox="0 0 28 28" aria-hidden="true"><circle cx="9" cy="18" r="5" fill="none" stroke="#4285f4" stroke-width="2.4"/><circle cx="19" cy="9" r="5" fill="none" stroke="#4285f4" stroke-width="2.4"/><path d="M12.5 14.5l3-2.5" stroke="#4285f4" stroke-width="2.4"/></svg>
   <div><div class="t1">INDICADORES ACÚSTICOS</div><div class="t2">PROPORCIÓN DE INSECTOS DE COBERTURA CERRADA</div></div>
+  <nav class="topnav" aria-label="Páginas del proyecto">
+    <a href="index.html">← Inicio</a>
+    <a href="aves.html">Aves · PACC</a>
+    <a href="insectos.html" aria-current="page">Insectos · PICC</a>
+    <a href="ambos.html">Ambos por punto</a>
+    <a href="https://datastudio.google.com/u/0/reporting/34d9ca86-f7d9-471e-9904-ca828b895a81/page/p_r5gytvnm2d" target="_blank" rel="noopener">Caracterización acústica ↗</a>
+    <a href="sonotipos.html">Explorador de sonotipos</a>
+  </nav>
 </div>
 <div class="layout">
 <aside class="side">
@@ -160,6 +173,8 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
 <main class="wrap grid" id="main">
   <section>
     <div class="view" id="v-sonotipos">
+      <div class="card"><h2>Explorador de sonotipos nuevos</h2>
+        <p class="hint">Espectrogramas, clips de audio y perfiles horarios de los sonotipos de insectos de este análisis (A, H1, N4) y de los candidatos nuevos (N8, N9), comparando referencias e intervenciones del tramo 2. <a href="sonotipos.html"><b>Abrir el explorador de sonotipos →</b></a></p></div>
       <div class="card"><h2>Tamizaje de sonotipos</h2>
         <p class="hint">Brecha referencia ribereña − intervención dentro de cada río, en desviaciones estándar entre sitios. Un sonotipo es <b style="color:var(--ref-dk)">cerrado</b> si la referencia supera a la intervención en al menos el 75 % de los ríos con p &lt; 0,05 (permutación dentro de río), y <b style="color:var(--int)">abierto</b> en el caso contrario. Gris = cada río; punto grande = media. El tramo 1 se tamizó con los 15 sonotipos; el tramo 2 solo se corrió con los 5 que importan (A, H1, N4, N8 y N9).</p>
         <p class="hint"><b>Lectura:</b> N9 sale abierto en los dos tramos (T1: REF &gt; INT en 1 de 8 ríos, p = 0,016; T2: 0 de 7). N8 (trino continuo de 2,2 kHz, nocturno) sale cerrado en el tramo 2 (7 de 7) pero neutro en el tramo 1 (5 de 8, p = 0,24): queda como candidato para confirmar en el ciclo 2 y no entra al indicador. N4 deja de separar en el tramo 2 (3 de 7 ríos); la especificación de N9 advierte que el detector de N4 cuenta parte de los chirridos de N9 (4,97–5,16 kHz), así que se mantiene hasta validar la banda de N4.</p>
