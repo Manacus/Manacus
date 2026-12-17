@@ -83,7 +83,7 @@ td.n,th.n{text-align:right}
   </section>
 
   <section class="blk card"><h2>Composición de cada buffer</h2>
-    <p class="mut" style="margin:0">Cada barra es un buffer (sitio · ciclo) y suma 100 %. Toque o haga clic en una barra para ver sus clases CLC.</p>
+    <p class="mut" style="margin:0">Cada barra es un buffer (sitio · ciclo) y suma 100 %. Toque o haga clic en una barra para ver sus clases. El verde claro es bosque según MapBiomas en la parte del buffer sin CLC; el bosque total del buffer es la suma de los dos verdes.</p>
     <div class="bar">
       <div class="ctl"><label for="f-rio">Río</label><select id="f-rio"></select></div>
       <div class="ctl"><label for="f-ubic">Ubicación</label><select id="f-ubic"><option value="">Todas</option><option>Ribereño</option><option>Parche alejado del río</option></select></div>
@@ -110,7 +110,7 @@ td.n,th.n{text-align:right}
       <li>Arenas y tierras desnudas: 331, 333.</li>
       <li>Agua: 511, 513, 514.</li>
       <li>Urbano, vías e infraestructura: 111, 112, 121, 122, 131, 141, 142.</li>
-      <li>Sin CLC: parte del buffer que ninguna capa CLC cubre; ahí el bosque se estimó con MapBiomas.</li>
+      <li>Bosque según MapBiomas y otra cobertura según MapBiomas: parte del buffer que ninguna capa CLC cubre, dividida según el ráster de MapBiomas 2024 (bosque y todo lo demás).</li>
     </ul>
   </section>
 
@@ -121,7 +121,7 @@ td.n,th.n{text-align:right}
 <script>
 (function(){
 const B = window.COBERTURAS.buffers, C = window.COBERTURAS.comp;
-const G = [["Bosque (311, 312, 313, 314)","#2e6b3a"],["Arbustal y vegetación secundaria (322, 323)","#b3d08a"],["Pastos arbolados y mosaicos con espacios naturales","#c7b066"],["Pastos y mosaico de pastos y cultivos","#e6d699"],["Cultivos (incluye caña)","#d4864a"],["Arenas y tierras desnudas","#a8957c"],["Agua","#4d8ec4"],["Urbano, vías e infraestructura","#8a8a8a"],["Sin CLC (se usó MapBiomas)","#d9d9d9"]];
+const G = [["Bosque (311, 312, 313, 314)","#2e6b3a"],["Bosque según MapBiomas (sin CLC)","#7fb88c"],["Arbustal y vegetación secundaria (322, 323)","#b3d08a"],["Pastos arbolados y mosaicos con espacios naturales","#c7b066"],["Pastos y mosaico de pastos y cultivos","#e6d699"],["Cultivos (incluye caña)","#d4864a"],["Arenas y tierras desnudas","#a8957c"],["Agua","#4d8ec4"],["Urbano, vías e infraestructura","#8a8a8a"],["Otra cobertura según MapBiomas (sin CLC)","#d9d9d9"]];
 const COL = new Map(G);
 const F = {tramo:"", trat:"", ciclo:"", rio:"", ubic:"", orden:"bosque"};
 const $ = id => document.getElementById(id);
