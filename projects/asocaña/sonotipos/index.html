@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonotipos nocturnos tramo 2</title>
+<meta name="claude:search" content="Explorador interactivo de los sonotipos de insectos usados en el análisis de monitoreo acústico pasivo del tramo 2: indicador actual (A, H1, N4), candidatos nuevos (N8, N9) y comparaciones (C5, N7, N5). Compara sitios de referencia e intervenidos con clips de audio que se pueden filtrar a la banda del sonotipo con un botón, espectrogramas, un mapa de calor frecuencia por hora, perfiles horarios y brechas por río.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1611;--bg2:#13221a;--line:#2a3d32;--ink:#e7eee5;--mut:#9fb2a6;--ref:#6fd08c;--int:#f08a4b;--acc:#ff5d8f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.6vw,50px);font-weight:800;max-width:22ch}
+h2{font-size:clamp(24px,3vw,34px);font-weight:700;margin-bottom:10px}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p{margin:0 0 10px;max-width:70ch}
+.band{padding-block:clamp(26px,4vw,56px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--bg2)}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.ref{color:var(--ref)}.int{color:var(--int)}.acc{color:var(--acc)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,3vw,44px);align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0 16px}
+.fig b{display:block;font:800 clamp(28px,3.6vw,40px)/1 Archivo,sans-serif}
+.fig span{font-size:14px;color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.seg button,.tabs button,.tog{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tog{display:inline-flex;align-items:center;gap:10px;margin:8px 0}
+.tog i{position:relative;display:block;width:38px;height:22px;border-radius:11px;background:#ffffff26;transition:background .15s}
+.tog i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--ink);transition:left .15s}
+.tog[aria-pressed=true]{border-color:var(--acc)}
+.tog[aria-pressed=true] i{background:var(--acc)}
+.tog[aria-pressed=true] i::after{left:19px}
+button:focus-visible,a:focus-visible,audio:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.heat{position:relative}
+canvas{display:block;width:100%;border-radius:6px}
+#tip{position:absolute;pointer-events:none;background:#000c;color:#fff;font-size:13px;padding:6px 8px;border-radius:6px;display:none;white-space:nowrap}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-top:8px;flex-wrap:wrap}
+.legend i{display:block;height:10px;width:160px;border-radius:5px}
+.tabgroups{display:flex;flex-wrap:wrap;gap:10px 26px;margin:14px 0 22px}
+.tabgroup>span{display:block;font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{border-radius:10px;text-align:left;line-height:1.2;padding:10px 14px}
+.tabs button small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.tabs button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,36px)}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0 14px}
+.stats div b{font:700 22px Archivo,sans-serif;display:block}
+.stats div span{font-size:13px;color:var(--mut)}
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid currentColor;margin:0 6px 4px 0}
+.note{border-left:3px solid var(--acc);padding:6px 12px;background:#ff5d8f12;border-radius:0 6px 6px 0;font-size:14px}
+.clip{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px}
+.clip img{width:100%;max-width:100%;border-radius:6px;display:block;background:#000}
+.clip audio{width:100%;margin-top:8px}
+.spec{position:relative;background:#000;border-radius:6px;overflow:hidden}
+.sp{width:100%;height:240px;cursor:crosshair}
+.ph{position:absolute;top:0;bottom:18px;width:2px;background:#fff;box-shadow:0 0 4px #fff;display:none;pointer-events:none}
+.clip p{font-size:14px;margin:6px 0 0}
+.rows{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;align-items:center;gap:8px;font-size:14px}
+.track{position:relative;height:20px;background:#ffffff0a;border-radius:4px}
+.track .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mut)}
+.track .bar{position:absolute;top:3px;bottom:3px;border-radius:3px}
+.dots .track{height:26px}
+.dot{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;border:2px solid var(--bg);cursor:pointer;padding:0}
+.dot.sel{outline:2px solid var(--acc);outline-offset:1px}
+svg text{fill:var(--mut);font-size:12px;font-family:Inter,sans-serif}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-weight:600;color:var(--mut);cursor:pointer;user-select:none}
+th small{display:block;font-weight:400;font-size:12px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.sel td{background:#ff5d8f1f}
+tbody tr{cursor:pointer}
+.zoom img{width:100%;border-radius:6px;background:#000}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+#load{color:var(--mut)}
+ul{margin:0 0 10px;padding-left:1.2em;max-width:70ch}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap hero">
+<div>
+<p class="mut small">Tramo 2 · ciclo 1 · monitoreo acústico pasivo · 47 sitios en 7 ríos</p>
+<h1>Los sonotipos del análisis, comparados entre referencias e intervenciones</h1>
+<div class="figs">
+<div class="fig"><b class="ref">2.2 kHz</b><span>C2 → N8, trino nocturno nuevo, más en <span class="ref">REF</span></span></div>
+<div class="fig"><b class="int">4.8 kHz</b><span>C4 → N9, chirrido nocturno nuevo, más en <span class="int">INT</span></span></div>
+<div class="fig"><b id="nfiles">—</b><span>archivos de 1 min, un día medio por sitio</span></div>
+</div>
+<p class="mut">El mapa muestra cuánto más aparece cada banda de 250 Hz, hora por hora, en los sitios de referencia (<span class="ref">verde</span>) que en los intervenidos (<span class="int">naranja</span>), promediando las diferencias dentro de cada río. Los recuadros rosados marcan los candidatos nuevos. Pasa el cursor sobre el mapa para ver los valores.</p>
+<p id="load" class="small">Cargando datos…</p>
+</div>
+<div>
+<div class="seg" role="group" aria-label="Métrica">
+<button id="m-prom" aria-pressed="true">Prominencia tonal</button>
+<button id="m-ev" aria-pressed="false">Eventos</button>
+</div>
+<div class="seg" role="group" aria-label="Vista">
+<button id="v-dif" aria-pressed="true">REF − INT</button>
+<button id="v-act" aria-pressed="false">Actividad media</button>
+<button id="z-lo" aria-pressed="true">1–12 kHz</button>
+<button id="z-all" aria-pressed="false">1–24 kHz</button>
+</div>
+<div class="heat"><canvas id="cv" height="420" aria-label="Mapa de calor frecuencia por hora"></canvas><div id="tip"></div></div>
+<div class="legend" id="leg"></div>
+</div>
+</div>
+</header>
+
+<section class="band alt" id="candidatos">
+<div class="wrap">
+<h2>Escucha y compara cada sonotipo</h2>
+<p class="mut">Los sonotipos están en tres grupos: los que forman hoy el indicador (PICC), los dos nuevos de este tramo y los que sirven de comparación o siguen en duda.</p>
+<div class="tabgroups" id="tabs"></div>
+<div class="grid2">
+<div>
+<h3 id="c-title"></h3>
+<p id="c-pills"></p>
+<p id="c-desc"></p>
+<p class="small mut" id="c-struct"></p>
+<p class="note" id="c-note" hidden></p>
+<div class="stats" id="c-stats"></div>
+<p class="small mut" id="c-met"></p>
+<div id="clips"></div>
+<div id="zooms" class="zoom"></div>
+</div>
+<div>
+<h3>Perfil horario</h3>
+<p class="small mut"><span id="prof-met"></span> Las líneas gruesas son la media de <span class="ref">REF</span> y de <span class="int">INT</span>; las finas, cada sitio. La franja sombreada es la noche (18–05 h).</p>
+<svg id="prof" width="100%" height="260" role="img" aria-label="Perfil horario"></svg>
+<h3 style="margin-top:22px">Brecha REF − INT por río</h3>
+<p class="small mut">Valor medio de REF menos el de INT dentro de cada río, en la franja <span id="gap-fr"></span>. A la derecha, más en <span class="ref">referencias</span>; a la izquierda, más en <span class="int">intervenidos</span>.</p>
+<div class="rows" id="gaps"></div>
+<h3 style="margin-top:22px">Sitios por río</h3>
+<p class="small mut">Cada punto es un sitio (valor en la franja <span id="dot-fr"></span>). Haz clic en uno para resaltar su perfil horario.</p>
+<div class="rows dots" id="dots"></div>
+<p class="small" id="dot-sel"></p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="sitios">
+<div class="wrap">
+<h2>Los 47 sitios</h2>
+<p class="mut">Valor de cada sonotipo en su franja (día o noche), en el tramo 2. Todos se miden con la prominencia de su banda, salvo A, que usa un índice de nivel en dB. Haz clic en un encabezado para ordenar y en una fila para verla en el perfil horario. Las grabadoras Grillo no registran por encima de 16 kHz, así que no tienen valor de A. El % de bosque no está en estos datos.</p>
+<div class="scroll"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<section class="band alt" id="metodo">
+<div class="wrap grid2">
+<div>
+<h2>Cómo se obtuvo</h2>
+<ul>
+<li>Un día del medio del muestreo de cada sitio. Grabaciones de 1 min cada 30 min, a 48 kHz. Día: 06–17 h; noche: 18–05 h.</li>
+<li>No se corrió el detector en el tramo 2: todos los valores salen de las mismas tablas de bandas del día medio.</li>
+<li><b>Prominencia tonal</b> (H1, N4, N5, N7, C2, C4, C5): espectrograma (nfft 1024) resumido en bandas de 250 Hz; fracción de ventanas de 2 s en que la banda supera en ≥6 dB a sus vecinas a ±1 kHz.</li>
+<li><b>A</b>: es un pulso ultrasónico de banda ancha que la prominencia no capta. Se usa un índice de nivel: nivel mediano de 18–23.5 kHz menos el de 12–16 kHz, en dB, de día y solo en AudioMoth.</li>
+<li><b>Eventos</b> (solo en el mapa): la banda supera su mediana del archivo en 6 dB y a sus vecinas en 3 dB.</li>
+<li>REF se compara con INT dentro de cada río, con una prueba de permutación de 1000 repeticiones.</li>
+</ul>
+</div>
+<div>
+<h2>Antes de usarlo</h2>
+<ul>
+<li>Los ejemplos de audio de A, H1, N4, N5 y N7 son del tramo 1 (TRAMO1/CICLO1), elegidos con las detecciones ya guardadas del tramo 1 y revisados a ojo. Los de C2, C4 y C5 son del tramo 2.</li>
+<li>Es un solo día por sitio y nadie ha escuchado aún los ejemplos de C2 y C4 para confirmar que son insectos.</li>
+<li>Con 7 ríos, el menor p posible es ≈0.001.</li>
+<li>Los clips están normalizados a −3 dBFS para escucharlos bien. No reflejan el nivel real.</li>
+<li>El botón «Filtro de banda» cambia el audio y el espectrograma a una versión del clip filtrada a la banda del sonotipo (Butterworth de orden 8, fase cero, normalizada a −3 dBFS). Al volver a pulsarlo se oye y se ve el clip completo, en el mismo punto de reproducción.</li>
+<li>Los clips de A están en WAV de 48 kHz porque el MP3 corta por encima de ~16 kHz.</li>
+<li>La prominencia también detecta tonos de motores; por eso cada candidato se revisó visualmente.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f2=v=>v==null?'—':(+v).toFixed(2);
+const RIOS={BUGALAGRANDE:'Bugalagrande',CAUCA:'Cauca',GUADALAJARA:'Guadalajara','LA PAILA':'La Paila',RIOFRIO:'Río Frío',RISARALDA:'Risaralda',TULUA:'Tuluá'};
+const GRUPOS=[['picc','Indicador actual (PICC)'],['nuevo','Nuevos tramo 2'],['comp','Comparación / dudosos']];
+const rn=r=>RIOS[r]||r;
+let D=null,st={met:'prominente',view:'dif',zoom:12,cand:'C2',site:null,sort:'C2',dir:-1,filt:true,spz:8};
+
+function hex(h){h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}
+const cREF=hex('#6fd08c'),cINT=hex('#f08a4b'),cMID=hex('#0c1611'),cHI=hex('#eef7c8');
+const mix=(a,b,t)=>a.map((x,i)=>Math.round(x+(b[i]-x)*t));
+
+function drawHeat(){
+  if(!D)return;
+  const cv=$('#cv'),M=D.matrices[st.met],B=M.bandas_khz,mat=st.view==='dif'?M.ref_menos_int:M.actividad;
+  const nb=B.filter(b=>b<st.zoom).length;
+  const W=cv.clientWidth,H=Math.max(300,Math.min(460,W*0.75)),dpr=window.devicePixelRatio||1;
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
+  const x=cv.getContext('2d');x.scale(dpr,dpr);
+  const L=42,R=8,T=8,Bt=28,pw=W-L-R,ph=H-T-Bt,cw=pw/24,ch=ph/nb;
+  const vals=mat.slice(0,nb).flat().filter(v=>v!=null).map(Math.abs).sort((a,b)=>a-b);
+  const vmax=vals[Math.floor(vals.length*0.98)]||1;
+  for(let i=0;i<nb;i++)for(let h=0;h<24;h++){
+    const v=mat[i][h];let c;
+    if(v==null)c=[40,40,40];
+    else if(st.view==='dif'){const t=Math.max(-1,Math.min(1,v/vmax));c=t>=0?mix(cMID,cREF,t):mix(cMID,cINT,-t)}
+    else c=mix(cMID,cHI,Math.min(1,v/vmax));
+    x.fillStyle=`rgb(${c})`;x.fillRect(L+h*cw,T+ph-(i+1)*ch,Math.ceil(cw),Math.ceil(ch));
+  }
+  x.fillStyle='rgba(255,255,255,0.05)';x.fillRect(L+6*cw,T,12*cw,ph);
+  x.fillStyle='#9fb2a6';x.font='12px Inter,sans-serif';x.textAlign='right';x.textBaseline='middle';
+  const step=st.zoom>12?4:2;
+  for(let k=2;k<=st.zoom;k+=step){const y=T+ph-((k-1)/0.25)*ch;if(y>T)x.fillText(k+' kHz',L-4,y)}
+  x.textAlign='center';x.textBaseline='top';
+  for(let h=0;h<24;h+=3)x.fillText(String(h).padStart(2,'0')+' h',L+(h+0.5)*cw,T+ph+6);
+  for(const c of D.candidatos.filter(c=>c.tipo!=='existente')){
+    const [a,b]=c.banda_khz;if(a>=st.zoom)continue;
+    const y0=T+ph-((b-1)/0.25)*ch,y1=T+ph-((a-1)/0.25)*ch;
+    x.strokeStyle='#ff5d8f';x.lineWidth=c.id===st.cand?2.5:1.2;
+    const parts=c.franja==='dia'?[[6,18]]:[[18,24],[0,6]];
+    for(const[s,e]of parts)x.strokeRect(L+s*cw+1,y0,(e-s)*cw-2,y1-y0);
+    x.fillStyle='#ff5d8f';x.font='600 12px Inter,sans-serif';x.textAlign='left';x.textBaseline='bottom';
+    x.fillText(c.id+(c.nombre.startsWith('N')?' · '+c.nombre:''),L+parts[0][0]*cw+3,y0-1);
+  }
+  const leg=$('#leg');
+  leg.innerHTML=st.view==='dif'
+    ?`<span class="int">más en INT</span><i style="background:linear-gradient(90deg,#f08a4b,#0c1611,#6fd08c)"></i><span class="ref">más en REF</span><span>· ±${vmax.toFixed(3)}</span>`
+    :`<span>poca</span><i style="background:linear-gradient(90deg,#0c1611,#eef7c8)"></i><span>mucha actividad · máx ${vmax.toFixed(3)}</span>`;
+  cv._geo={L,T,cw,ch,ph,nb,mat,B};
+}
+function tip(e){
+  const g=$('#cv')._geo;if(!g)return;const r=$('#cv').getBoundingClientRect();
+  const h=Math.floor((e.clientX-r.left-g.L)/g.cw),i=Math.floor((g.T+g.ph-(e.clientY-r.top))/g.ch),t=$('#tip');
+  if(h<0||h>23||i<0||i>=g.nb){t.style.display='none';return}
+  const v=g.mat[i][h];
+  t.textContent=`${g.B[i].toFixed(2)}–${(g.B[i]+0.25).toFixed(2)} kHz · ${String(h).padStart(2,'0')} h · ${v==null?'sin dato':(st.view==='dif'?(v>0?'+':'')+v.toFixed(3):v.toFixed(3))}`;
+  t.style.display='block';
+  const tx=Math.min(e.clientX-r.left+12,r.width-t.offsetWidth-4);
+  t.style.left=tx+'px';t.style.top=(e.clientY-r.top+12)+'px';
+}
+
+function seg(a,b,key,va,vb){
+  $(a).onclick=()=>{st[key]=va;$(a).setAttribute('aria-pressed','true');$(b).setAttribute('aria-pressed','false');drawHeat()};
+  $(b).onclick=()=>{st[key]=vb;$(b).setAttribute('aria-pressed','true');$(a).setAttribute('aria-pressed','false');drawHeat()};
+}
+
+const fr=c=>c.franja==='dia'?'día':'noche';
+const bnd=e=>e.audio_banda||e.audio.replace('.mp3','_banda.mp3');
+function cand(){return D.candidatos.find(c=>c.id===st.cand)}
+function renderTabs(){
+  $('#tabs').innerHTML=GRUPOS.map(([g,l])=>{const cs=D.candidatos.filter(c=>c.grupo_tab===g);return cs.length?`<div class="tabgroup"><span>${esc(l)}</span><div class="tabs" role="group" aria-label="${esc(l)}">${cs.map(c=>`<button data-c="${esc(c.id)}" aria-pressed="${c.id===st.cand}">${esc(c.id)}${c.tipo==='nuevo'?' → '+esc(c.nombre):''}<small>${esc(c.banda_khz[0])}–${esc(c.banda_khz[1])} kHz · ${fr(c)}${c.etiqueta_corta?' · '+esc(c.etiqueta_corta):''}</small></button>`).join('')}</div></div>`:''}).join('');
+  for(const b of $('#tabs').querySelectorAll('button'))b.onclick=()=>{st.cand=b.dataset.c;st.site=null;const hi=cand().banda_khz[1];if(hi>=st.spz)st.spz=[6,8,12,24].find(z=>z>hi)||24;renderCand();drawHeat()};
+}
+function renderCand(){
+  const c=cand();
+  for(const b of $('#tabs').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.c===c.id);
+  $('#c-title').textContent=`${c.id}${c.tipo==='nuevo'?' → propuesto '+c.nombre:''} · ${c.banda_khz[0]}–${c.banda_khz[1]} kHz`;
+  const dcol=c.direccion==='REF>INT'?'ref':'int';
+  $('#c-pills').innerHTML=`<span class="pill ${dcol}">${esc(c.direccion)}</span><span class="pill mut">${fr(c)}</span><span class="pill ${c.tipo==='nuevo'?'acc':'mut'}">${esc(c.etiqueta)}</span>`;
+  $('#c-desc').textContent=c.descripcion;
+  $('#c-struct').textContent='Estructura: '+c.estructura;
+  $('#c-note').hidden=!c.nota;$('#c-note').textContent=c.nota||'';
+  const nfav=c.direccion==='REF>INT'?c.rios_ref_mayor:c.rios_n-c.rios_ref_mayor;
+  $('#c-stats').innerHTML=[
+    [`${nfav}/${c.rios_n}`,'ríos en esa dirección'],
+    [c.p.toFixed(3),'p (permutación)'],
+    [`<span class="ref">${f2(c.media_ref)}</span>`,'media REF'],
+    [`<span class="int">${f2(c.media_int)}</span>`,'media INT']
+  ].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#c-met').textContent='Métrica: '+c.metrica+'.';
+  const ex=D.ejemplos.filter(e=>e.cand===c.id&&e.audio);
+  const [blo,bhi]=c.banda_khz;
+  $('#clips').innerHTML=ex.length?`<button class="tog" id="f-tg" aria-pressed="${!!st.filt}"><i aria-hidden="true"></i><span id="f-lbl"></span></button><p class="small mut" id="f-note"></p>${ex.some(e=>e.tramo===1)?'<p class="note">Estos ejemplos son del tramo 1 y sirven como referencia acústica del sonotipo. Las estadísticas REF vs INT de arriba son del tramo 2.</p>':''}<div class="seg" role="group" aria-label="Rango del espectrograma" id="spz">${[6,8,12,24].map(z=>`<button data-z="${z}" aria-pressed="${st.spz===z}">0–${z} kHz</button>`).join('')}</div>`+ex.map(e=>`<div class="clip"><div class="spec"><canvas class="sp" data-f="audio/${esc(e.audio)}" data-b="audio/${esc(bnd(e))}" data-src="audio/${esc(st.filt?bnd(e):e.audio)}" aria-label="Espectrograma de 10 s, ${esc(e.grupo)}, ${esc(e.sitio)}"></canvas><i class="ph"></i></div><audio controls preload="none" data-f="${esc(e.audio)}" data-b="${esc(bnd(e))}" src="audio/${esc(st.filt?bnd(e):e.audio)}"></audio>${e.img?`<details><summary class="small">Espectrograma estático (Python)</summary><img loading="lazy" src="img/${esc(e.img)}" alt="Espectrograma estático"></details>`:''}<p>${e.tramo===1?'<span class="pill acc">tramo 1</span>':''}<b class="${e.grupo==='REF'?'ref':'int'}">${esc(e.grupo)}</b> · ${esc(rn(e.rio))}, ${esc(e.sitio)} · ${String(e.hora).padStart(2,'0')} h · desde el s ${esc(e.inicio_s)}${e.f_pico_khz!=null?' · pico '+esc(e.f_pico_khz)+' kHz':''}</p><p class="mut small">${esc(e.archivo)}${e.ganancia_db!=null?' · ganancia +'+esc(e.ganancia_db)+' dB':''}</p></div>`).join(''):`<p class="mut small">${esc(c.nota_ejemplo||'Sin ejemplo de audio para este sonotipo.')}</p>`;
+  if(ex.length){
+    for(const b of $('#spz').querySelectorAll('button'))b.onclick=()=>{st.spz=+b.dataset.z;for(const o of $('#spz').querySelectorAll('button'))o.setAttribute('aria-pressed',o===b);drawSpecs()};
+    $('#f-tg').onclick=()=>setFilt(!st.filt);filtLabel();drawSpecs();
+    for(const a of $('#clips').querySelectorAll('audio'))a.addEventListener('play',()=>{for(const o of $('#clips').querySelectorAll('audio'))if(o!==a)o.pause()});
+  }
+  const z=D.zooms.filter(z=>z.cand===c.id);
+  $('#zooms').innerHTML=z.length?'<h3>Detalle de 3 s</h3>'+z.map(z=>`<figure style="margin:0 0 12px"><img loading="lazy" src="img/${esc(z.img)}" alt="${esc(z.texto)}"><figcaption class="small mut">${esc(z.texto)}</figcaption></figure>`).join(''):'';
+  $('#prof-met').textContent=c.metrica_perfil;$('#gap-fr').textContent=fr(c);$('#dot-fr').textContent=fr(c);
+  renderGaps();renderDots();drawProf();
+}
+function filtLabel(){
+  const [lo,hi]=cand().banda_khz;
+  $('#f-lbl').textContent=`Filtro de banda ${lo}–${hi} kHz: ${st.filt?'activado':'desactivado'}`;
+  $('#f-tg').setAttribute('aria-pressed',st.filt);
+  $('#f-note').textContent=st.filt?'Oyes y ves solo la banda del sonotipo (pasabanda Butterworth de orden 8, fase cero, amplificado para que se oiga bien). Pulsa el botón para quitar el filtro.':'Oyes y ves el clip completo. Pulsa el botón para filtrar a la banda del sonotipo.';
+}
+function setFilt(on){
+  st.filt=on;
+  for(const a of $('#clips').querySelectorAll('audio')){const play=!a.paused,t=a.currentTime;a.src='audio/'+(on?a.dataset.b:a.dataset.f);a.load();if(t)a.addEventListener('loadedmetadata',()=>{a.currentTime=t;tick(a);if(play)a.play().catch(()=>{})},{once:true});else if(play)a.play().catch(()=>{})}
+  for(const cv of $('#clips').querySelectorAll('canvas.sp'))cv.dataset.src=on?cv.dataset.b:cv.dataset.f;
+  drawSpecs();filtLabel();
+}
+const CMAP=(()=>{const s=[[0,0,0,0],[.15,10,8,60],[.32,60,20,130],[.5,170,30,120],[.66,235,60,50],[.8,252,150,20],[.92,255,230,80],[1,255,255,255]],o=[];
+  for(let i=0;i<256;i++){const t=i/255;let k=0;while(k<s.length-2&&t>s[k+1][0])k++;const a=s[k],b=s[k+1],u=(t-a[0])/(b[0]-a[0]);o.push([1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*u)))}return o})();
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let len=2;len<=n;len<<=1){const h=len>>1,a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<h;k++){const p=i+k,q=p+h,vr=re[q]*cr-im[q]*ci,vi=re[q]*ci+im[q]*cr;re[q]=re[p]-vr;im[q]=im[p]-vi;re[p]+=vr;im[p]+=vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+const SPC=new Map();
+function spec(src){
+  if(SPC.has(src))return SPC.get(src);
+  const p=(async()=>{
+    const buf=await(await fetch(src)).arrayBuffer();
+    const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,ab=await new OC(1,1,48000).decodeAudioData(buf);
+    const x=ab.getChannelData(0),sr=ab.sampleRate,N=1024,hop=192,nb=N/2,nf=Math.max(1,Math.floor((x.length-N)/hop));
+    const w=new Float32Array(N).map((_,i)=>0.5-0.5*Math.cos(2*Math.PI*i/(N-1))),S=new Float32Array(nf*nb),re=new Float64Array(N),im=new Float64Array(N);
+    for(let f=0;f<nf;f++){for(let i=0;i<N;i++){re[i]=x[f*hop+i]*w[i];im[i]=0}fft(re,im);for(let b=0;b<nb;b++)S[f*nb+b]=10*Math.log10(re[b]*re[b]+im[b]*im[b]+1e-12)}
+    const smp=[];for(let i=0;i<S.length;i+=37)smp.push(S[i]);smp.sort((a,b)=>a-b);
+    const hi=smp[Math.floor(smp.length*0.999)],lo=hi-70;
+    return{S,nf,nb,sr,dur:x.length/sr,lo,hi};
+  })();
+  SPC.set(src,p);return p;
+}
+async function drawSpec(cv){
+  let d;try{d=await spec(cv.dataset.src)}catch(e){if(cv.isConnected)cv.parentElement.replaceWith(Object.assign(document.createElement('p'),{className:'small mut',textContent:'No se pudo dibujar el espectrograma en este navegador.'}));return}
+  if(!cv.isConnected)return;
+  const W=cv.clientWidth,H=cv.clientHeight||240,dpr=window.devicePixelRatio||1,L=40,Bt=18;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv._w=W;
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle='#000';x.fillRect(0,0,W,H);
+  const pw=Math.max(1,Math.round((W-L)*dpr)),ph=Math.max(1,Math.round((H-Bt)*dpr)),fmax=st.spz*1000,nbu=Math.min(d.nb,Math.ceil(fmax/(d.sr/1024)));
+  const img=x.createImageData(pw,ph),D8=img.data,rg=d.hi-d.lo;
+  for(let px=0;px<pw;px++){const f0=Math.floor(px*d.nf/pw),f1=Math.max(f0+1,Math.floor((px+1)*d.nf/pw));
+    for(let py=0;py<ph;py++){const b0=Math.floor((ph-1-py)*nbu/ph),b1=Math.max(b0+1,Math.floor((ph-py)*nbu/ph));let m=-1e9;
+      for(let f=f0;f<f1;f++){const r=f*d.nb;for(let b=b0;b<b1;b++){const v=d.S[r+b];if(v>m)m=v}}
+      const c=CMAP[Math.max(0,Math.min(255,Math.round((m-d.lo)/rg*255)))],o=(py*pw+px)*4;D8[o]=c[0];D8[o+1]=c[1];D8[o+2]=c[2];D8[o+3]=255}}
+  x.putImageData(img,Math.round(L*dpr),0);
+  const Y=k=>(H-Bt)*(1-k/st.spz),stp=st.spz<=8?1:st.spz<=12?2:4;
+  x.font='11px Inter,sans-serif';x.textAlign='right';x.textBaseline='middle';
+  for(let k=stp;k<st.spz;k+=stp){x.fillStyle='#ffffff22';x.fillRect(L,Math.round(Y(k)),W-L,1);x.fillStyle='#c8c8c8';x.fillText(k+' k',L-5,Y(k))}
+  x.textAlign='center';x.textBaseline='top';
+  for(let s=1;s<d.dur;s++)x.fillText(s+' s',L+s/d.dur*(W-L),H-Bt+3);
+  const [lo,hi]=cand().banda_khz;x.strokeStyle='#ff5d8f';x.setLineDash([5,4]);x.lineWidth=1.2;
+  for(const k of[lo,hi])if(k<st.spz){x.beginPath();x.moveTo(L,Y(k)+.5);x.lineTo(W,Y(k)+.5);x.stroke()}
+  x.setLineDash([]);
+  cv.onclick=e=>{const r=cv.getBoundingClientRect(),fr=(e.clientX-r.left-L)/(r.width-L);if(fr<0||fr>1)return;
+    const a=cv.closest('.clip').querySelector('audio'),go=()=>{a.currentTime=fr*a.duration;tick(a)};
+    if(a.readyState>=1)go();else{a.preload='auto';a.addEventListener('loadedmetadata',go,{once:true});a.load()}};
+}
+function drawSpecs(){for(const cv of $('#clips').querySelectorAll('canvas.sp'))drawSpec(cv)}
+function tick(a){const ph=a.closest('.clip')?.querySelector('.ph');if(!ph||!a.duration)return;
+  ph.style.display='block';ph.style.left=`calc(40px + (100% - 40px) * ${a.currentTime/a.duration})`;
+  if(!a.paused&&!a.ended)requestAnimationFrame(()=>tick(a))}
+function renderGaps(){
+  const g=D.brecha_por_rio.filter(x=>x.cand===st.cand),m=Math.max(...g.map(x=>Math.abs(x.brecha)),0.01);
+  $('#gaps').innerHTML=g.map(x=>{const w=Math.abs(x.brecha)/m*50,l=x.brecha>=0?50:50-w;
+    return `<div class="row"><span>${esc(rn(x.rio))}</span><div class="track"><div class="mid"></div><div class="bar" style="left:${l}%;width:${w}%;background:var(--${x.brecha>=0?'ref':'int'})"></div></div><span class="n ${x.brecha>=0?'ref':'int'}">${x.brecha>0?'+':''}${x.brecha.toFixed(2)}</span></div>`}).join('');
+}
+function renderDots(){
+  const ss=D.sitios.filter(s=>s.valores[st.cand]!=null),m0=Math.min(0,...ss.map(s=>s.valores[st.cand])),m=Math.max(...ss.map(s=>s.valores[st.cand]),0.01),pos=v=>4+(v-m0)/(m-m0)*92;
+  const rios=[...new Set(D.sitios.map(s=>s.rio))];
+  $('#dots').innerHTML=rios.map(r=>`<div class="row"><span>${esc(rn(r))}</span><div class="track">${ss.filter(s=>s.rio===r).map(s=>`<button class="dot${s.key===st.site?' sel':''}" data-k="${esc(s.key)}" style="left:${pos(s.valores[st.cand])}%;background:var(--${s.grupo==='REF'?'ref':'int'})" title="${esc(s.sitio)} (${esc(s.grupo)}): ${s.valores[st.cand].toFixed(3)}" aria-label="${esc(s.sitio)} ${esc(s.grupo)}"></button>`).join('')}</div><span></span></div>`).join('')
+   +`<div class="row small mut"><span></span><div style="display:flex;justify-content:space-between"><span>${m0.toFixed(m0?1:0)}</span><span>${m.toFixed(2)}</span></div><span></span></div>`;
+  for(const b of $('#dots').querySelectorAll('.dot'))b.onclick=()=>pick(b.dataset.k);
+  const s=D.sitios.find(s=>s.key===st.site);
+  $('#dot-sel').innerHTML=s?`Sitio resaltado: <b class="acc">${esc(s.sitio)}</b> · ${esc(rn(s.rio))} · ${esc(s.grupo)} · ${esc(s.grabadora)} · día ${esc(s.fecha)} · valor ${f2(s.valores[st.cand])}`:'';
+}
+function pick(k){st.site=st.site===k?null:k;renderDots();drawProf();renderTable()}
+function drawProf(){
+  const svg=$('#prof'),W=svg.clientWidth||600,H=260,L=36,R=8,T=10,B=26,pw=W-L-R,ph=H-T-B;
+  const order=[...Array(24)].map((_,i)=>(i+12)%24);
+  const prof=D.perfil_horario,ss=D.sitios.filter(s=>prof[s.key]&&prof[s.key][st.cand]);
+  let mx=0.05,mn=0;for(const s of ss)for(const v of prof[s.key][st.cand])if(v!=null){if(v>mx)mx=v;if(v<mn)mn=v}
+  const X=i=>L+(i+0.5)*pw/24,Y=v=>T+ph-((v-mn)/(mx-mn))*ph;
+  const path=arr=>{let d='',pen=false;arr.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true});return d};
+  const mean=g=>order.map(h=>{const v=ss.filter(s=>s.grupo===g).map(s=>prof[s.key][st.cand][h]).filter(v=>v!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null});
+  let o=`<rect x="${X(6)-pw/48}" y="${T}" width="${pw/2}" height="${ph}" fill="#ffffff0d"/>`;
+  for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;o+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ffffff14"/><text x="${L-4}" y="${Y(v)+4}" text-anchor="end">${Math.abs(mx-mn)>=5?v.toFixed(0):v.toFixed(2)}</text>`}
+  order.forEach((h,i)=>{if(h%3===0)o+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle">${String(h).padStart(2,'0')}</text>`});
+  for(const s of ss)o+=`<path d="${path(order.map(h=>prof[s.key][st.cand][h]))}" fill="none" stroke="var(--${s.grupo==='REF'?'ref':'int'})" stroke-opacity=".18" stroke-width="1"/>`;
+  o+=`<path d="${path(mean('INT'))}" fill="none" stroke="var(--int)" stroke-width="3"/><path d="${path(mean('REF'))}" fill="none" stroke="var(--ref)" stroke-width="3"/>`;
+  const sel=ss.find(s=>s.key===st.site);
+  if(sel)o+=`<path d="${path(order.map(h=>prof[sel.key][st.cand][h]))}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="5 3"/>`;
+  svg.innerHTML=o;
+}
+function renderTable(){
+  const t=$('#tbl'),ids=D.candidatos.map(c=>c.id);
+  const COLS=[['sitio','Sitio'],['rio','Río'],['grupo','Grupo'],['grabadora','Grabadora'],['fecha','Día'],...D.candidatos.map(c=>[c.id,`${c.id}${c.tipo==='nuevo'?' ('+c.nombre+')':''}<small>${fr(c)}</small>`])];
+  t.tHead.innerHTML='<tr>'+COLS.map(([k,l])=>`<th data-k="${esc(k)}" aria-sort="${st.sort===k?(st.dir>0?'ascending':'descending'):'none'}">${l}${st.sort===k?(st.dir>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
+  const val=(s,k)=>ids.includes(k)?(s.valores[k]??-1):(k==='rio'?rn(s.rio):s[k]);
+  const rows=[...D.sitios].sort((a,b)=>{const x=val(a,st.sort),y=val(b,st.sort);return(x>y?1:x<y?-1:0)*st.dir});
+  t.tBodies[0].innerHTML=rows.map(s=>`<tr data-k="${esc(s.key)}" class="${s.key===st.site?'sel':''}"><td>${esc(s.sitio)}</td><td>${esc(rn(s.rio))}</td><td class="${s.grupo==='REF'?'ref':'int'}">${esc(s.grupo)}</td><td>${esc(s.grabadora)}</td><td>${esc(s.fecha)}</td>${ids.map(k=>`<td class="n">${f2(s.valores[k])}</td>`).join('')}</tr>`).join('');
+  for(const th of t.tHead.querySelectorAll('th'))th.onclick=()=>{const k=th.dataset.k;st.dir=st.sort===k?-st.dir:(ids.includes(k)?-1:1);st.sort=k;renderTable()};
+  for(const tr of t.tBodies[0].querySelectorAll('tr'))tr.onclick=()=>{pick(tr.dataset.k);document.getElementById('candidatos').scrollIntoView({behavior:'smooth'})};
+}
+
+seg('#m-prom','#m-ev','met','prominente','evento');
+seg('#v-dif','#v-act','view','dif','act');
+seg('#z-lo','#z-all','zoom',12,24.01);
+$('#clips').addEventListener('play',e=>tick(e.target),true);$('#clips').addEventListener('seeked',e=>tick(e.target),true);
+const roS=new ResizeObserver(()=>{const cv=$('#clips canvas.sp');if(cv&&cv._w!==cv.clientWidth)drawSpecs()});roS.observe($('#clips'));
+$('#cv').addEventListener('mousemove',tip);$('#cv').addEventListener('mouseleave',()=>{$('#tip').style.display='none'});
+const roH=new ResizeObserver(()=>{drawHeat();if(D)drawProf()});roH.observe($('#cv'));
+
+fetch('datos.json').then(r=>r.json()).then(d=>{
+  D=d;$('#load').remove();$('#nfiles').textContent=d.meta.n_archivos.toLocaleString('es-CO');
+  renderTabs();renderCand();renderTable();drawHeat();
+}).catch(e=>{$('#load').textContent='No se pudieron cargar los datos: '+e.message});
+}
+</script>
+</body>
+</html>
