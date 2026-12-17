@@ -62,7 +62,7 @@ td.n,th.n{text-align:right}
       <li><b>Qué cuenta como bosque.</b> Las cuatro clases de bosque de la CLC, sumadas en una sola cobertura: 311 Bosque denso, 312 Bosque abierto, 313 Bosque fragmentado y 314 Bosque de galería y ripario.</li>
       <li><b>Parte del buffer sin CLC.</b> Se calculó con MapBiomas Colombia 2024, en un ráster binario (1 = bosque, 0 = otro): la fracción de píxeles de bosque dentro de esa parte del buffer (estadísticas zonales).</li>
       <li><b>Porcentaje final.</b> (área de bosque CLC + fracción de bosque MapBiomas × área sin CLC) ÷ área del buffer × 100. La fuente es «CLC» si la capa cubre al menos el 99 % del buffer, «MapBiomas» si cubre 1 % o menos, y «CLC + MapBiomas» en los demás casos.</li>
-      <li><b>Ubicación respecto al río.</b> Un sitio es «parche alejado del río» si la grabadora está a más de 350 m del cauce (borde de la banca llena) o fuera del corredor mapeado. El umbral reproduce la clasificación manual del tramo 1. El Amaime aún no tiene cauce mapeado (El Hatico conserva la clasificación manual).</li>
+      <li><b>Ubicación respecto al río.</b> Un sitio es «parche alejado del río» si la grabadora está a más de 350 m del cauce (borde de la banca llena) o fuera del corredor mapeado. El umbral reproduce la clasificación manual del tramo 1. En el Amaime, que no tiene banca llena mapeada, la distancia se midió a la línea del río de OpenStreetMap.</li>
     </ol>
     <p class="note">Para leer con cuidado: donde hay CLC y MapBiomas a la vez, MapBiomas da en promedio menos de la mitad del bosque que CLC, porque no detecta el bosque de galería angosto, así que los buffers que dependen de MapBiomas probablemente están subestimados. En los sitios pegados al río, parte del buffer es agua (clase 511), lo que baja el porcentaje de cualquier cobertura terrestre.</p>
   </section>
@@ -86,7 +86,7 @@ td.n,th.n{text-align:right}
     <p class="mut" style="margin:0">Cada barra es un buffer (sitio · ciclo) y suma 100 %. Toque o haga clic en una barra para ver sus clases CLC.</p>
     <div class="bar">
       <div class="ctl"><label for="f-rio">Río</label><select id="f-rio"></select></div>
-      <div class="ctl"><label for="f-ubic">Ubicación</label><select id="f-ubic"><option value="">Todas</option><option>Ribereño</option><option>Parche alejado del río</option><option>Sin dato de río</option></select></div>
+      <div class="ctl"><label for="f-ubic">Ubicación</label><select id="f-ubic"><option value="">Todas</option><option>Ribereño</option><option>Parche alejado del río</option></select></div>
       <div class="ctl"><label for="f-orden">Orden</label><select id="f-orden"><option value="bosque">% de bosque (mayor a menor)</option><option value="rio">Río y sitio</option></select></div>
     </div>
     <ul class="leg" id="leg2" aria-label="Grupos de cobertura"></ul>
