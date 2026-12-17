@@ -20,7 +20,7 @@
 .rlab{background:rgba(255,255,255,.88);border:1px solid #38bdf8;color:#0b5d82;font:700 11px Roboto,Arial,sans-serif;padding:1px 5px;border-radius:3px;white-space:nowrap}
 .pop b{font-weight:500}.pop table{margin:4px 0;font-size:13px}.pop td{padding:1px 6px 1px 0;border:0}
 .pop .ex{color:#880e4f;font-size:12px;margin-top:4px}
-@media (max-width:700px){#mapa{height:400px}.rlab{font-size:9px;padding:0 3px}.legend{font-size:11px;padding:6px 8px}}
+@media (max-width:700px),(pointer:coarse){#mapa{height:400px}.rlab{font-size:9px;padding:0 3px}.legend{font-size:10.5px;line-height:1.35;padding:5px 7px;max-width:150px;max-height:55%;overflow:auto}.legend .sz i{opacity:.9}.legend.min{padding:0;background:#fff}.legend.min button{padding:6px 8px}.leaflet-control-layers-toggle{width:32px!important;height:32px!important;background-size:20px!important}.leaflet-control-layers-expanded{font-size:12px;padding:4px 6px}}
 .legend button{font:inherit;font-weight:700;border:0;background:none;padding:0;cursor:pointer;display:block;width:100%;text-align:left}
 .legend.min .cuerpo{display:none}
 .steps li{margin:4px 0}
@@ -145,7 +145,7 @@ document.getElementById("kpis").innerHTML = [
 ].map(([a,b]) => `<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join("");
 
 // ---- mapa
-const ANGOSTO = window.matchMedia("(max-width:700px)").matches;
+const ANGOSTO = window.matchMedia("(max-width:700px),(pointer:coarse)").matches;
 const map = L.map("mapa", {zoomSnap:.25, preferCanvas:false});
 const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {maxZoom:18, attribution:"Imagen: Esri, Maxar, Earthstar Geographics"}).addTo(map);
 const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"© OpenStreetMap"});
@@ -165,9 +165,9 @@ L.control.layers({"Satélite (Esri)":sat, "Mapa (OpenStreetMap)":osm}, {"Ríos":
 L.control.scale({imperial:false}).addTo(map);
 const leg = L.control({position:"bottomleft"});
 leg.onAdd = () => { const d = L.DomUtil.create("div", "legend" + (ANGOSTO ? " min" : "")); d.id = "leg";
-  d.innerHTML = '<button type="button" id="leg-t" aria-expanded="' + !ANGOSTO + '">Leyenda ' + (ANGOSTO ? "▸" : "▾") + '</button><div class="cuerpo" id="leg-c"></div>';
+  d.innerHTML = '<button type="button" id="leg-t" aria-expanded="' + !ANGOSTO + '">ⓘ Leyenda ' + (ANGOSTO ? "▸" : "▾") + '</button><div class="cuerpo" id="leg-c"></div>';
   L.DomEvent.disableClickPropagation(d);
-  d.querySelector("button").onclick = e => { const m = d.classList.toggle("min"); e.target.textContent = "Leyenda " + (m ? "▸" : "▾"); e.target.setAttribute("aria-expanded", !m); };
+  d.querySelector("button").onclick = e => { const m = d.classList.toggle("min"); e.target.textContent = "ⓘ Leyenda " + (m ? "▸" : "▾"); e.target.setAttribute("aria-expanded", !m); };
   return d; };
 leg.addTo(map);
 

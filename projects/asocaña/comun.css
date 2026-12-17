@@ -60,4 +60,4 @@ tbody tr{cursor:pointer}
 tbody tr:hover td{background:var(--chip)}
 .mut{color:var(--ink2)}
 @media (max-width:700px){.appbar nav{margin-left:0}}
-@media (max-width:700px){.appbar{position:static}}
+@media (max-width:820px),(pointer:coarse){.appbar{flex-wrap:nowrap;gap:8px;padding:6px 10px;overflow:hidden}.appbar .t1{font-size:13px;white-space:nowrap}.appbar .t2{display:none}.appbar .logo{width:22px;height:22px}.appbar nav,.appbar .topnav{flex:1;min-width:0;margin-left:0;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;justify-content:flex-start}.appbar nav::-webkit-scrollbar,.appbar .topnav::-webkit-scrollbar{display:none}.appbar nav a,.appbar .topnav a{padding:7px 10px;font-size:13px;flex:none}}
