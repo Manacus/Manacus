@@ -597,5 +597,6 @@ const t=document.createElement("button");t.className="chip bar-toggle";t.type="b
 const set=off=>{b.classList.toggle("off",off);t.textContent=off?"▼ Mostrar filtros":"▲ Ocultar filtros";t.setAttribute("aria-expanded",!off)};
 t.onclick=()=>set(!b.classList.contains("off"));b.insertBefore(t,b.firstChild);set(window.matchMedia("(max-width:650px),(pointer:coarse)").matches);})();
 </script>
+<script src="menu.js"></script>
 </body>
 </html>
