@@ -146,8 +146,6 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
 
 <div class="bar"><div class="wrap">
   <div class="ctl" id="tchips" aria-label="Tramo"></div>
-  <div class="ctl"><label for="color">Color de los puntos</label>
-    <select id="color"><option value="bosque">% de bosque</option><option value="grupo">Grupo</option></select></div>
   <div class="ctl" id="gchips" aria-label="Grupos"></div>
   <div class="ctl" id="rchips" aria-label="Ríos"></div>
   <div class="ctl"><label for="buscar">Sitio</label><input type="search" id="buscar" placeholder="Buscar sitio…" list="lsitios"><datalist id="lsitios"></datalist></div>
@@ -179,7 +177,7 @@ footer{color:var(--ink2);font-size:12px;padding:0 0 32px}
     <div class="view" id="v-relacion">
       <div class="card"><h2 id="t-rel">PICC frente al % de bosque</h2>
         <p class="hint" id="h-rel"></p>
-        <div id="p-rel" class="plot" style="min-height:460px"></div></div>
+        <div id="p-rel" class="plot"></div></div>
     </div>
 
     <div class="view" id="v-avance">
@@ -314,7 +312,6 @@ function controls() {
     if (x === "__all") RIOS.forEach(y => st.rios.add(y)); else if (st.rios.size === RIOS.length) { st.rios.clear(); st.rios.add(x); }
     else { st.rios.has(x) ? st.rios.delete(x) : st.rios.add(x); if (!st.rios.size) RIOS.forEach(y => st.rios.add(y)); }
     r.querySelectorAll("button[data-r]").forEach(c => c.dataset.r !== "__all" && c.setAttribute("aria-pressed", st.rios.has(c.dataset.r))); render(); };
-  document.getElementById("color").onchange = e => { st.color = e.target.value; render(); };
   listaSitios();
   document.getElementById("buscar").onchange = e => { const q = e.target.value.toLowerCase(); const s = SC().find(x => nm(x).toLowerCase() === q) || SC().find(x => nm(x).toLowerCase().includes(q)); if (s) select(s.id); };
   const ss = document.getElementById("son-sel"); ss.innerHTML = RAW.tamizaje.T1.map(t => `<option value="${t.k}">${t.k} · ${t.nombre}</option>`).join(""); ss.value = "N9"; ss.onchange = drawHorario;
@@ -367,14 +364,17 @@ function drawHorario() { const ks = [...RAW.cerrados, ...RAW.abiertos]; ["p-h1",
 function drawRel() {
   const S = filt(), m = M(), G = m.glm, X = RAW.xs;
   document.getElementById("t-rel").textContent = `PICC (${MD[st.med]}) frente al % de bosque`;
-  document.getElementById("h-rel").textContent = `Cada punto es un sitio; R, P e I indican el grupo y el ${st.color === "bosque" ? "color y el tamaño indican el % de bosque (borde azul = referencia ribereña, morado = parche)" : "tamaño indica el % de bosque"}. Curva negra = GLM cuasi-binomial (logit) del PICC frente al % de bosque, ajustado con las ${m.n_ref + m.n_int} referencias ribereñas e intervenciones: OR ${fmt(G.OR)} por +10 % de bosque [${fmt(G.OR_lo)}; ${fmt(G.OR_hi)}], ${fp(G.p)}. Spearman ρ = ${fmt(m.rho)}; solo intervenciones ρ = ${fmt(m.rho_int)} (${fp(m.p_rho_int)}).`;
-  const tr = [{type: "scatter", mode: "lines", x: X.concat([...X].reverse()), y: G.hi.concat([...G.lo].reverse()), fill: "toself", name: "IC 95 % del modelo", fillcolor: css("--ink") + "1a", line: {width: 0}, hoverinfo: "skip"},
-    {type: "scatter", mode: "lines", x: X, y: G.y, name: "GLM cuasi-binomial", line: {color: css("--ink"), width: 2.5}, hovertemplate: X.map((x, i) => `Modelo · ${x} % de bosque<br>PICC esperada ${fmt(G.y[i])} [${fmt(G.lo[i])}; ${fmt(G.hi[i])}]<extra></extra>`)},
-    {type: "scatter", mode: "lines", x: [-3, 103], y: [m.meta, m.meta], name: `Meta ${fmt(m.meta)} (mediana de referencias ribereñas)`, line: {color: css("--accent"), dash: "dash", width: 2.2}, hoverinfo: "skip"},
-    ...marcadores(S, s => s.bosque), ...selRing(s => s.bosque), ...colorbar()];
-  Plotly.react("p-rel", tr, layoutBase({height: 480, margin: {l: 56, r: 16, t: 70, b: 48}, legend: {orientation: "h", y: 1.02, yanchor: "bottom", x: 0},
-    annotations: [{x: -2, y: m.meta, xanchor: "left", yanchor: "bottom", text: `<b>Meta ${fmt(m.meta)}</b>`, showarrow: false, font: {color: css("--accent"), size: 12.5}}],
-    xaxis: ax(layoutBase().xaxis, {title: {text: "% cobertura de bosque"}, range: [-3, 103]}), yaxis: ax(layoutBase().yaxis, {title: {text: `PICC (${MD[st.med]})`}, range: [-0.03, 1.06]})}), CFG).then(bindClick);
+  document.getElementById("h-rel").textContent = `Cada punto es un sitio. Línea negra = GLM cuasi-binomial (logit) del PICC frente al % de bosque, ajustado con las ${m.n_ref + m.n_int} referencias ribereñas e intervenciones; banda = IC 95 % aproximado. OR ${fmt(G.OR)} por +10 % de bosque [${fmt(G.OR_lo)}; ${fmt(G.OR_hi)}], ${fp(G.p)}. Spearman ρ = ${fmt(m.rho)}; solo intervenciones ρ = ${fmt(m.rho_int)} (${fp(m.p_rho_int)}). Línea verde discontinua = meta.`;
+  const tr = [{type: "scatter", mode: "lines", x: X.concat([...X].reverse()), y: G.hi.concat([...G.lo].reverse()), fill: "toself", name: "IC 95 % del modelo", fillcolor: css("--ink") + "1f", line: {width: 0}, hoverinfo: "skip"},
+    {type: "scatter", mode: "lines", x: X, y: G.y, name: "Modelo GLM cuasi-binomial", line: {color: css("--ink"), width: 2.5}, hovertemplate: X.map((x, i) => `Modelo · ${x} % de bosque<br>PICC esperada ${fmt(G.y[i])} [${fmt(G.lo[i])}; ${fmt(G.hi[i])}]<extra></extra>`)},
+    ...["REF", "PAR", "INT"].filter(g => st.grupos.has(g)).map(g => { const q = S.filter(s => s.g === g && V(s) != null);
+      return {type: "scatter", mode: "markers", name: GN[g], x: q.map(s => s.bosque), y: q.map(s => V(s)), customdata: q.map(s => s.id), hovertemplate: q.map(hov),
+        marker: {size: 12, color: gcol(g), opacity: 0.75, line: {color: "#ffffff", width: 1}, symbol: "circle"}}; }),
+    ...selRing(s => s.bosque),
+    {type: "scatter", mode: "lines", x: [-3, 103], y: [m.meta, m.meta], name: `Meta ${fmt(m.meta)} (mediana de referencias ribereñas)`, line: {color: css("--accent"), dash: "dash", width: 2.2}, hovertemplate: `Meta ${fmt(m.meta)}<extra></extra>`}];
+  Plotly.react("p-rel", tr, layoutBase({margin: {l: 56, r: 16, t: 70, b: 48}, legend: {orientation: "h", y: 1.02, yanchor: "bottom", x: 0},
+    annotations: [{x: 102, y: m.meta, xanchor: "right", yanchor: "bottom", text: `<b>Meta ${fmt(m.meta)}</b>`, showarrow: false, font: {color: css("--accent"), size: 12.5}}],
+    xaxis: ax(layoutBase().xaxis, {title: {text: "% cobertura de bosque"}, range: [-3, 103]}), yaxis: ax(layoutBase().yaxis, {title: {text: `PICC (${MD[st.med]})`}})}), CFG).then(bindClick);
 }
 // ---------- avance ----------
 function drawAv() {
