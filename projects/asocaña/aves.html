@@ -821,7 +821,6 @@ document.getElementById("esp-buscar").oninput = e => { st.espQ = e.target.value;
 document.getElementById("esp-filtro").onchange = e => { st.espFiltro = e.target.value; drawEspecies(); };
 let rzT; window.addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if (location.hash === "#deteccion") drawDeteccion(); }, 250); });
 </script>
-<script src="paginador.js"></script>
 <script>
 (function(){const b=document.querySelector(".bar");if(!b)return;
 const t=document.createElement("button");t.className="chip bar-toggle";t.type="button";
