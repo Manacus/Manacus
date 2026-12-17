@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estimación de coberturas · bosque en los buffers de las grabadoras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comun.css">
+<style>
+.steps{margin:0;padding-left:1.3rem}.steps li{margin:6px 0}
+.note{border-left:3px solid var(--note-ink);padding-left:12px;color:var(--ink2);margin:12px 0 0}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:8px 0;padding:0;font-size:12.5px;color:var(--ink2)}
+.leg li{display:flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:2px;flex:none;border:1px solid var(--line)}
+.rows{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+.row{display:grid;grid-template-columns:minmax(110px,230px) minmax(0,1fr) 54px;gap:8px;align-items:center;font-size:12.5px;background:none;border:0;padding:2px 0;text-align:left;font-family:inherit;color:var(--ink);cursor:pointer;width:100%}
+.row.big{cursor:default}
+.row .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .bs{display:flex;height:16px;background:#f1f3f4;border-radius:2px;overflow:hidden}
+.row.big .bs{height:28px}
+.row .bs i{display:block;height:100%}
+.row .pv{color:var(--ink2);text-align:right;font-variant-numeric:tabular-nums}
+.row[aria-pressed="true"]{background:#e8f0fe;outline:2px solid #e8f0fe}
+.axis{display:grid;grid-template-columns:minmax(110px,230px) minmax(0,1fr) 54px;gap:8px;font-size:11.5px;color:var(--ink2)}
+.axis div{display:flex;justify-content:space-between}
+.det{background:var(--note);color:var(--note-ink);border-radius:3px;padding:8px 12px;margin-top:10px;font-size:13px}
+.det .r{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.tbl{max-height:520px;overflow:auto}
+td.n,th.n{text-align:right}
+@media (max-width:640px){.row,.axis{grid-template-columns:96px minmax(0,1fr) 44px;font-size:12px}}
+</style>
+</head>
+<body>
+<div class="appbar">
+  <svg class="logo" viewBox="0 0 28 28" aria-hidden="true"><circle cx="9" cy="18" r="5" fill="none" stroke="#4285f4" stroke-width="2.4"/><circle cx="19" cy="9" r="5" fill="none" stroke="#4285f4" stroke-width="2.4"/><path d="M12.5 14.5l3-2.5" stroke="#4285f4" stroke-width="2.4"/></svg>
+  <div><div class="t1">INDICADORES ACÚSTICOS</div><div class="t2">Estimación de coberturas</div></div>
+  <nav aria-label="Páginas del proyecto">
+    <a href="index.html">Inicio</a>
+    <a href="aves.html">Aves · PACC</a>
+    <a href="insectos.html">Insectos · PICC</a>
+    <a href="ambos.html">Ambos por punto</a>
+    <a href="coberturas.html" aria-current="page">Estimación de coberturas</a>
+    <a href="https://datastudio.google.com/u/0/reporting/34d9ca86-f7d9-471e-9904-ca828b895a81/page/p_r5gytvnm2d" target="_blank" rel="noopener">Caracterización acústica ↗</a>
+  </nav>
+</div>
+
+<header class="band"><div class="wrap">
+  <div class="partners"><span>ASOCAÑA</span><span>CENICAÑA</span><span>MANACUS</span></div>
+  <h1>Cobertura de bosque en los buffers de las grabadoras</h1>
+  <p class="lede" id="lead"></p>
+  <div class="kpis" id="kpis"></div>
+</div></header>
+
+<main class="wrap">
+  <section class="blk card"><h2>Cómo se calculó el porcentaje de bosque</h2>
+    <ol class="steps">
+      <li><b>Puntos.</b> Cada evento de grabación se ubicó con su latitud y longitud y se proyectó a MAGNA-SIRGAS / Colombia Oeste (EPSG:3115), en metros. Algunos sitios se movieron entre el ciclo 1 y el 2, así que cada ciclo tiene su buffer.</li>
+      <li><b>Buffer.</b> Círculo de 100 m de radio (200 m de diámetro, unas 3,14 ha) alrededor de cada grabadora.</li>
+      <li><b>Coberturas CLC nivel 3.</b> Se usó la capa del proyecto para los tramos 1 y 2 (<code>Cob_CLC_N3_Tramo_1y2</code>) y, para el Amaime, que no está en ella, la capa de Cenicaña 2024. Donde se solapan, prevalece la del proyecto. Los polígonos sin clasificar (código 0) se tratan como «sin CLC».</li>
+      <li><b>Qué cuenta como bosque.</b> Las cuatro clases de bosque de la CLC, sumadas en una sola cobertura: 311 Bosque denso, 312 Bosque abierto, 313 Bosque fragmentado y 314 Bosque de galería y ripario.</li>
+      <li><b>Parte del buffer sin CLC.</b> Se calculó con MapBiomas Colombia 2024, en un ráster binario (1 = bosque, 0 = otro): la fracción de píxeles de bosque dentro de esa parte del buffer (estadísticas zonales).</li>
+      <li><b>Porcentaje final.</b> (área de bosque CLC + fracción de bosque MapBiomas × área sin CLC) ÷ área del buffer × 100. La fuente es «CLC» si la capa cubre al menos el 99 % del buffer, «MapBiomas» si cubre 1 % o menos, y «CLC + MapBiomas» en los demás casos.</li>
+      <li><b>Ubicación respecto al río.</b> Un sitio es «parche alejado del río» si la grabadora está a más de 350 m del cauce (borde de la banca llena) o fuera del corredor mapeado. El umbral reproduce la clasificación manual del tramo 1. El Amaime aún no tiene cauce mapeado (El Hatico conserva la clasificación manual).</li>
+    </ol>
+    <p class="note">Para leer con cuidado: donde hay CLC y MapBiomas a la vez, MapBiomas da en promedio menos de la mitad del bosque que CLC, porque no detecta el bosque de galería angosto, así que los buffers que dependen de MapBiomas probablemente están subestimados. En los sitios pegados al río, parte del buffer es agua (clase 511), lo que baja el porcentaje de cualquier cobertura terrestre.</p>
+  </section>
+
+  <section class="blk card"><h2>Filtros de composición</h2>
+    <p class="mut" style="margin:0 0 8px">Se aplican a las dos gráficas de composición y a la tabla.</p>
+    <div class="bar" role="group" aria-label="Filtros">
+      <div class="ctl"><label for="f-tramo">Tramo</label><select id="f-tramo"><option value="">Todos</option><option>Tramo 1</option><option>Tramo 2</option></select></div>
+      <div class="ctl"><label for="f-trat">Tratamiento</label><select id="f-trat"><option value="">Todos</option><option value="REF">Referencia</option><option value="INTERV">Intervención</option></select></div>
+      <div class="ctl"><label for="f-ciclo">Ciclo</label><select id="f-ciclo"><option value="">Todos</option><option value="1">Ciclo 1</option><option value="2">Ciclo 2</option></select></div>
+    </div>
+  </section>
+
+  <section class="blk card"><h2>Composición promedio por tratamiento</h2>
+    <p class="mut" style="margin:0">Promedio del porcentaje de cada grupo de coberturas sobre los buffers de cada tratamiento que cumplen los filtros. Entre paréntesis, el número de buffers.</p>
+    <ul class="leg" id="leg1" aria-label="Grupos de cobertura"></ul>
+    <div class="rows" id="comp-trat"></div>
+  </section>
+
+  <section class="blk card"><h2>Composición de cada buffer</h2>
+    <p class="mut" style="margin:0">Cada barra es un buffer (sitio · ciclo) y suma 100 %. Toque o haga clic en una barra para ver sus clases CLC.</p>
+    <div class="bar">
+      <div class="ctl"><label for="f-rio">Río</label><select id="f-rio"></select></div>
+      <div class="ctl"><label for="f-ubic">Ubicación</label><select id="f-ubic"><option value="">Todas</option><option>Ribereño</option><option>Parche alejado del río</option><option>Sin dato de río</option></select></div>
+      <div class="ctl"><label for="f-orden">Orden</label><select id="f-orden"><option value="bosque">% de bosque (mayor a menor)</option><option value="rio">Río y sitio</option></select></div>
+    </div>
+    <ul class="leg" id="leg2" aria-label="Grupos de cobertura"></ul>
+    <div class="axis" aria-hidden="true"><span></span><div><span>0 %</span><span>50 %</span><span>100 %</span></div><span></span></div>
+    <div class="rows" id="comp-buf"></div>
+    <div class="det" id="det" hidden></div>
+  </section>
+
+  <section class="blk card"><h2>Resumen por buffer</h2>
+    <p class="mut" style="margin:0 0 8px">Muestra los mismos buffers que la gráfica de composición de cada buffer, con sus filtros.</p>
+    <div class="tbl"><table><thead><tr><th>Sitio · ciclo</th><th>Río</th><th>Tramo</th><th>Tratamiento</th><th class="n">% bosque</th><th>Fuente</th><th>Ubicación</th><th class="n">Distancia al cauce (m)</th></tr></thead><tbody id="tb"></tbody></table></div>
+  </section>
+
+  <section class="blk card"><h2>Qué clases CLC incluye cada grupo de cobertura</h2>
+    <ul class="steps">
+      <li>Bosque: 311 Bosque denso, 312 Bosque abierto, 313 Bosque fragmentado, 314 Bosque de galería y ripario.</li>
+      <li>Arbustal y vegetación secundaria: 322, 323.</li>
+      <li>Pastos arbolados y mosaicos con espacios naturales: 232, 243, 244, 245.</li>
+      <li>Pastos y mosaico de pastos y cultivos: 231, 233, 242.</li>
+      <li>Cultivos (incluye caña): 212, 221, 222, 223, 241.</li>
+      <li>Arenas y tierras desnudas: 331, 333.</li>
+      <li>Agua: 511, 513, 514.</li>
+      <li>Urbano, vías e infraestructura: 111, 112, 121, 122, 131, 141, 142.</li>
+      <li>Sin CLC: parte del buffer que ninguna capa CLC cubre; ahí el bosque se estimó con MapBiomas.</li>
+    </ul>
+  </section>
+
+  <footer>Datos: monitoreo acústico pasivo ASOCAÑA 2026. Coberturas: CLC nivel 3 (proyecto y Cenicaña 2024) y MapBiomas Colombia 2024. Esta página no publica coordenadas: solo el porcentaje de cada cobertura en cada buffer de 100 m.</footer>
+</main>
+
+<script src="datos/coberturas_datos.js"></script>
+<script>
+(function(){
+const B = window.COBERTURAS.buffers, C = window.COBERTURAS.comp;
+const G = [["Bosque (311, 312, 313, 314)","#2e6b3a"],["Arbustal y vegetación secundaria (322, 323)","#b3d08a"],["Pastos arbolados y mosaicos con espacios naturales","#c7b066"],["Pastos y mosaico de pastos y cultivos","#e6d699"],["Cultivos (incluye caña)","#d4864a"],["Arenas y tierras desnudas","#a8957c"],["Agua","#4d8ec4"],["Urbano, vías e infraestructura","#8a8a8a"],["Sin CLC (se usó MapBiomas)","#d9d9d9"]];
+const COL = new Map(G);
+const F = {tramo:"", trat:"", ciclo:"", rio:"", ubic:"", orden:"bosque"};
+const $ = id => document.getElementById(id);
+const fmt = v => v == null || v === "" || isNaN(+v) ? "—" : (+v).toFixed(1).replace(".", ",");
+const NT = {REF:"Referencia", INTERV:"Intervención"};
+const base = () => B.filter(r => (!F.tramo || r.tramo === F.tramo) && (!F.trat || r.tratamiento === F.trat) && (!F.ciclo || String(r.ciclo) === F.ciclo));
+const lista = () => base().filter(r => (!F.rio || r.rio === F.rio) && (!F.ubic || r.ubicacion === F.ubic)).sort(F.orden === "rio"
+  ? (a,z) => a.rio.localeCompare(z.rio,"es") || a.sitio.localeCompare(z.sitio,"es") || a.ciclo - z.ciclo : (a,z) => (+z.pct_cerr_final||0) - (+a.pct_cerr_final||0));
+const porId = new Map(); C.forEach(r => { if (!porId.has(r[0])) porId.set(r[0], []); porId.get(r[0]).push(r); });
+const mean = a => { const v = a.map(r => r.pct_cerr_final).filter(x => x != null); return v.length ? Math.round(v.reduce((p,q)=>p+q,0)/v.length*10)/10 : null; };
+let sel = null;
+
+function resumen(){
+  const ref = B.filter(r => r.tratamiento === "REF"), int = B.filter(r => r.tratamiento === "INTERV");
+  $("lead").innerHTML = `En promedio, el bosque (311, 312, 313 y 314) cubre el <b>${fmt(mean(ref))} %</b> de los buffers de referencia y el <b>${fmt(mean(int))} %</b> de los de intervención.`;
+  const n = f => B.filter(r => r.fuente_cob === f).length;
+  $("kpis").innerHTML = [["Buffers analizados", B.length, "radio 100 m"],["Bosque promedio por buffer", fmt(mean(B)) + " %", "clases CLC 311 a 314"],["Fuente del dato", n("CLC") + " CLC", `${n("CLC + MapBiomas")} mixtos y ${n("MapBiomas")} solo MapBiomas`]]
+    .map(([a,b,c]) => `<div class="kpi"><span>${a}</span><b>${b}</b><span>${c}</span></div>`).join("");
+}
+function leyenda(){ const h = G.map(([g,c]) => `<li><span class="sw" style="background:${c}"></span>${g}</li>`).join(""); $("leg1").innerHTML = h; $("leg2").innerHTML = h; }
+function fila(label, grupos, val, big, i, title){
+  const segs = G.map(([g,c]) => { const v = grupos.get(g) || 0; return v > 0 ? `<i style="width:${v}%;background:${c}" title="${g}: ${fmt(v)} %"></i>` : ""; }).join("");
+  const tag = big ? "div" : "button";
+  return `<${tag} class="row${big ? " big" : ""}" ${big ? "" : `type="button" data-i="${i}" aria-pressed="${sel === i}"`} ${title ? `aria-label="${title}"` : ""}><span class="lb" title="${label}">${label}</span><span class="bs">${segs}</span><span class="pv">${val}</span></${tag}>`;
+}
+function porTratamiento(){
+  const b = base(), idt = new Map(b.map(r => [r.id, r.tratamiento]));
+  const out = ["REF","INTERV"].map(t => { const n = b.filter(r => r.tratamiento === t).length; if (!n) return "";
+    const g = new Map(); C.forEach(r => { if (idt.get(r[0]) === t) g.set(r[1], (g.get(r[1]) || 0) + r[3] / n); });
+    return fila(`${NT[t]} (${n})`, g, "", true); }).join("");
+  $("comp-trat").innerHTML = out || '<p class="mut">Ningún buffer cumple con los filtros elegidos.</p>';
+}
+let L = [];
+function porBuffer(){
+  L = lista();
+  if (sel != null && !L.some(r => r.id === sel)) { sel = null; }
+  $("comp-buf").innerHTML = L.length ? L.map(r => { const g = new Map(); (porId.get(r.id) || []).forEach(x => g.set(x[1], (g.get(x[1]) || 0) + x[3]));
+    return fila(r.etiqueta, g, fmt(r.pct_cerr_final) + " %", false, r.id, `${r.etiqueta}: ${fmt(r.pct_cerr_final)} % de bosque`); }).join("") : '<p class="mut">Ningún buffer cumple con los filtros elegidos.</p>';
+  document.querySelectorAll("#comp-buf .row").forEach(b => b.onclick = () => { sel = sel === +b.dataset.i ? null : +b.dataset.i; porBuffer(); });
+  detalle();
+}
+function detalle(){
+  const el = $("det"), r = B.find(x => x.id === sel);
+  if (!r) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<b>${r.etiqueta}</b><br><span>${r.rio} · ${NT[r.tratamiento]} · ${r.ubicacion} · bosque ${fmt(r.pct_cerr_final)} % (${r.fuente_cob})</span>` +
+    (porId.get(r.id) || []).slice().sort((a,z) => z[3] - a[3]).map(x => `<div class="r"><span>${x[2]}</span><span>${fmt(x[3])} %</span></div>`).join("");
+}
+function tabla(){
+  $("tb").innerHTML = lista().map(r => { const sinD = r.dist_bancallena_m == null || r.ubicacion === "Sin dato de río" || r.criterio === "Fuera del corredor CLC";
+    return `<tr><td>${r.etiqueta}</td><td>${r.rio}</td><td>${r.tramo}</td><td>${NT[r.tratamiento]}</td><td class="n">${fmt(r.pct_cerr_final)}</td><td>${r.fuente_cob}</td><td>${r.ubicacion}</td><td class="n">${sinD ? "—" : String(r.dist_bancallena_m).replace(/\B(?=(\d{3})+$)/g, " ")}</td></tr>`; }).join("");
+}
+function rios(){
+  const v = [...new Set(base().map(r => r.rio))].sort((a,z) => a.localeCompare(z,"es"));
+  if (F.rio && !v.includes(F.rio)) F.rio = "";
+  $("f-rio").innerHTML = '<option value="">Todos</option>' + v.map(x => `<option>${x}</option>`).join(""); $("f-rio").value = F.rio;
+}
+function todo(){ rios(); porTratamiento(); porBuffer(); tabla(); }
+[["f-tramo","tramo"],["f-trat","trat"],["f-ciclo","ciclo"],["f-rio","rio"],["f-ubic","ubic"],["f-orden","orden"]].forEach(([id,k]) => $(id).onchange = e => { F[k] = e.target.value; todo(); });
+resumen(); leyenda(); todo();
+})();
+</script>
+<script src="menu.js"></script>
+</body>
+</html>
