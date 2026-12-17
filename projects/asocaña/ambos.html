@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ambos indicadores por punto · PACC y PICC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comun.css">
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:6px 0 10px}
+@media (max-width:1100px){.grid{grid-template-columns:1fr}}
+#plot{width:100%;height:520px}
+.tbl{max-height:520px;overflow:auto}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:10px 0}
+.metrics div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0}
+.metrics b{font-weight:500}
+.ex{background:var(--note);color:var(--note-ink);padding:8px 10px;border-radius:3px;margin:8px 0;font-size:13px}
+.bar2{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+</style>
+</head>
+<body>
+<div class="appbar">
+  <svg class="logo" viewBox="0 0 28 28" aria-hidden="true"><circle cx="9" cy="18" r="5" fill="none" stroke="#4285f4" stroke-width="2.4"/><circle cx="19" cy="9" r="5" fill="none" stroke="#4285f4" stroke-width="2.4"/><path d="M12.5 14.5l3-2.5" stroke="#4285f4" stroke-width="2.4"/></svg>
+  <div><div class="t1">INDICADORES ACÚSTICOS</div><div class="t2">Ambos indicadores por punto</div></div>
+  <nav aria-label="Páginas del proyecto">
+    <a href="index.html">Inicio</a>
+    <a href="aves.html">Aves · PACC</a>
+    <a href="insectos.html">Insectos · PICC</a>
+    <a href="ambos.html" aria-current="page">Ambos por punto</a>
+    <a href="https://datastudio.google.com/u/0/reporting/34d9ca86-f7d9-471e-9904-ca828b895a81/page/p_r5gytvnm2d" target="_blank" rel="noopener">Caracterización acústica ↗</a>
+  </nav>
+</div>
+
+<header class="band"><div class="wrap">
+  <div class="partners"><span>ASOCAÑA</span><span>CENICAÑA</span><span>MANACUS</span></div>
+  <h1>PACC (aves) y PICC (insectos) en cada punto de muestreo</h1>
+  <p class="lede">Cada punto es una grabadora: en el eje horizontal el PACC de las aves y en el vertical el PICC de los insectos, ambos entre 0 y 1. Los puntos de referencia ribereña tienden a ir arriba a la derecha y los de intervención abajo a la izquierda. Los valores son los mismos de las páginas de <a href="aves.html">aves</a> e <a href="insectos.html">insectos</a>, con sus exclusiones por defecto; se pueden mostrar con el botón de excluidos.</p>
+  <div class="kpis" id="kpis"></div>
+</div></header>
+
+<main class="wrap">
+  <div class="bar2" style="padding:12px 0" role="group" aria-label="Filtros">
+    <div class="ctl"><label for="f-tramo">Tramo</label><select id="f-tramo"><option value="">Ambos</option><option value="T1">Tramo 1</option><option value="T2">Tramo 2</option></select></div>
+    <div class="ctl"><label for="f-rio">Río</label><select id="f-rio"><option value="">Todos</option></select></div>
+    <div class="ctl"><label>Tratamiento</label>
+      <button class="chip g-REF" aria-pressed="true" data-g="REF">Referencia</button>
+      <button class="chip g-PAR" aria-pressed="true" data-g="PAR">Parche</button>
+      <button class="chip g-INT" aria-pressed="true" data-g="INT">Intervención</button></div>
+    <div class="ctl"><button class="chip" id="f-excl" aria-pressed="false">Mostrar sitios excluidos</button></div>
+  </div>
+  <div class="grid">
+    <section class="card"><h2>PACC frente a PICC</h2>
+      <div id="plot" role="img" aria-label="Dispersión de PACC contra PICC por sitio"></div>
+      <p class="mut" style="margin:6px 0 0">El tamaño del punto es el % de bosque. Haga clic en un punto o en una fila de la tabla para ver su ficha. Solo aparecen los sitios con los dos indicadores.</p>
+    </section>
+    <aside class="card" id="ficha"><h2>Ficha del punto</h2><p class="mut">Seleccione un punto en el gráfico o en la tabla.</p></aside>
+  </div>
+  <section class="card"><h2>Tabla por sitio</h2>
+    <div class="tbl"><table id="tabla"><thead><tr>
+      <th data-k="s">Sitio</th><th data-k="rio">Río</th><th data-k="t">Tramo</th><th data-k="g">Tratamiento</th><th data-k="b">% bosque</th><th data-k="pa">PACC</th><th data-k="pi">PICC</th><th data-k="e">Estado</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <footer>PACC: proporción de aves de cobertura cerrada (BirdNET, confianza ≥ 0,6; lista de 12 especies de bosque y 8 abiertas). PICC: proporción de insectos de cobertura cerrada (sonotipos H1 y N4 frente a A y N9). Ciclo 1 de 2026. Los valores se calcularon con el mismo código de las páginas de cada indicador.</footer>
+</main>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="datos/mapa_datos.js"></script>
+<script>
+(function(){
+const S = window.MAPA.sitios;
+const GN = {REF:"Referencia ribereña", PAR:"Parche", INT:"Intervención"}, NT = {T1:"Tramo 1", T2:"Tramo 2"};
+const COL = {REF:"#16a35d", PAR:"#8e6fd6", INT:"#f12391"};
+const fmt = (x,d=2) => x == null ? "—" : x.toFixed(d).replace(".", ",");
+const corto = t => t ? t.split(/\. Hip[oó]tesis/)[0] : "";
+const excl = s => !!(s.ea || s.ei);
+const st = {tramo:"", rio:"", grupos:new Set(["REF","PAR","INT"]), excl:false, sel:null, sort:["g", 1]};
+const both = s => s.pa != null && s.pi != null;
+const lista = () => S.filter(s => both(s) && (!st.tramo || s.t === st.tramo) && (!st.rio || s.rio === st.rio) && st.grupos.has(s.g) && (st.excl || !excl(s)));
+const nom = s => `${s.s} (${s.rio}, T${s.t.slice(1)})`;
+function spearman(x, y){ const rk = v => { const o = v.map((a,i) => [a,i]).sort((p,q) => p[0]-q[0]), r = []; for (let i=0;i<o.length;){ let j=i; while (j+1<o.length && o[j+1][0]===o[i][0]) j++; for (let k=i;k<=j;k++) r[o[k][1]] = (i+j)/2+1; i=j+1; } return r; };
+  const a = rk(x), b = rk(y), n = a.length, ma = a.reduce((p,q)=>p+q,0)/n, mb = b.reduce((p,q)=>p+q,0)/n; let sab=0, sa=0, sb=0; for (let i=0;i<n;i++){ sab += (a[i]-ma)*(b[i]-mb); sa += (a[i]-ma)**2; sb += (b[i]-mb)**2; } return sab/Math.sqrt(sa*sb); }
+function kpis(L){
+  const r = L.length > 3 ? spearman(L.map(s => s.pa), L.map(s => s.pi)) : null;
+  const mean = a => a.length ? a.reduce((p,q)=>p+q,0)/a.length : null;
+  const g = k => L.filter(s => s.g === k);
+  document.getElementById("kpis").innerHTML = [["Sitios en el gráfico", L.length], ["Correlación PACC–PICC (Spearman)", fmt(r)],
+    ["PACC medio REF / INT", `${fmt(mean(g("REF").map(s => s.pa)))} / ${fmt(mean(g("INT").map(s => s.pa)))}`], ["PICC medio REF / INT", `${fmt(mean(g("REF").map(s => s.pi)))} / ${fmt(mean(g("INT").map(s => s.pi)))}`]]
+    .map(([a,b]) => `<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join("");
+}
+function dibujar(){
+  const L = lista(); kpis(L);
+  const tr = ["REF","PAR","INT"].filter(g => st.grupos.has(g)).map(g => { const a = L.filter(s => s.g === g);
+    return {type:"scatter", mode:"markers", name:GN[g], x:a.map(s => s.pa), y:a.map(s => s.pi), customdata:a.map(s => s.id),
+      text:a.map(s => `<b>${nom(s)}</b><br>${GN[g]} · ${fmt(s.b,1)} % de bosque<br>PACC ${fmt(s.pa)} · PICC ${fmt(s.pi)}${excl(s) ? "<br><i>excluido por defecto</i>" : ""}`), hoverinfo:"text",
+      marker:{color:a.map(s => excl(s) ? "rgba(0,0,0,0)" : COL[g]), size:a.map(s => 7 + 14*(s.b||0)/100), line:{color:a.map(s => s.id === st.sel ? "#000" : COL[g]), width:a.map(s => s.id === st.sel ? 3.5 : excl(s) ? 1.5 : 1)}, opacity:.9}}; });
+  const dg = {type:"scatter", mode:"lines", x:[0,1], y:[0,1], line:{color:"#bbb", dash:"dot", width:1}, hoverinfo:"skip", showlegend:false};
+  Plotly.react("plot", [dg, ...tr], {margin:{l:56,r:10,t:10,b:50}, paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)", font:{family:"Roboto,Arial,sans-serif", color:"#232323"},
+    xaxis:{title:"PACC · aves", range:[-.03,1.05], gridcolor:"#e3e6ea", zeroline:false}, yaxis:{title:"PICC · insectos", range:[-.03,1.05], gridcolor:"#e3e6ea", zeroline:false},
+    legend:{orientation:"h", y:1.08, x:0}, hovermode:"closest"}, {responsive:true, displaylogo:false});
+  const el = document.getElementById("plot"); el.removeAllListeners && el.removeAllListeners("plotly_click");
+  el.on("plotly_click", e => { const id = e.points[0].customdata; if (id) elegir(id); });
+  tabla(L);
+}
+function tabla(L){
+  const [k, d] = st.sort, key = s => k === "e" ? (excl(s) ? 1 : 0) : s[k];
+  const A = L.slice().sort((a,b) => { const x = key(a), y = key(b); return (x == null) - (y == null) || (typeof x === "string" ? x.localeCompare(y, "es") : x - y) * d; });
+  document.querySelector("#tabla tbody").innerHTML = A.map(s => `<tr data-id="${s.id}" class="${s.id === st.sel ? "sel" : ""}"><td>${s.s}</td><td>${s.rio}</td><td>${s.t}</td><td><span class="pill ${s.g}">${GN[s.g]}</span></td><td>${fmt(s.b,1)}</td><td>${fmt(s.pa)}</td><td>${fmt(s.pi)}</td><td>${excl(s) ? "excluido" : "incluido"}</td></tr>`).join("");
+  document.querySelectorAll("#tabla tbody tr").forEach(r => r.onclick = () => elegir(+r.dataset.id));
+}
+function elegir(id){
+  st.sel = id; const s = S.find(x => x.id === id); history.replaceState(null, "", "#s" + id);
+  const ex = [s.ea ? "Aves: " + corto(s.ea) : "", s.ei ? "Insectos: " + corto(s.ei) : ""].filter(Boolean);
+  document.getElementById("ficha").innerHTML = `<h2>Ficha del punto</h2><div style="font-size:17px;font-weight:500">${s.s}</div>
+    <span class="pill ${s.g}">${GN[s.g]}</span>
+    <div class="metrics"><div><span>Río</span><b>${s.rio}</b></div><div><span>Tramo</span><b>${NT[s.t]}</b></div>
+    <div><span>% de bosque</span><b>${fmt(s.b,1)} %</b></div><div><span>Ciclo</span><b>1</b></div>
+    <div><span>PACC · aves</span><b>${fmt(s.pa)}</b></div><div><span>PICC · insectos</span><b>${fmt(s.pi)}</b></div></div>
+    ${both(s) ? "" : '<p class="mut">Este punto tiene solo uno de los dos indicadores.</p>'}
+    ${ex.length ? `<div class="ex"><b>Excluido por defecto.</b><br>${ex.join("<br>")}</div>` : ""}
+    <p><a href="index.html">← Ver en el mapa</a></p>`;
+  dibujar();
+}
+const rioSel = document.getElementById("f-rio");
+function rioOpts(){ rioSel.innerHTML = '<option value="">Todos</option>' + [...new Set(S.filter(s => !st.tramo || s.t === st.tramo).map(s => s.rio))].sort((a,b) => a.localeCompare(b,"es")).map(x => `<option>${x}</option>`).join(""); st.rio = ""; }
+document.getElementById("f-tramo").onchange = e => { st.tramo = e.target.value; rioOpts(); dibujar(); };
+rioSel.onchange = e => { st.rio = e.target.value; dibujar(); };
+document.querySelectorAll(".chip[data-g]").forEach(b => b.onclick = () => { const g = b.dataset.g; st.grupos.has(g) ? st.grupos.delete(g) : st.grupos.add(g); b.setAttribute("aria-pressed", st.grupos.has(g)); dibujar(); });
+document.getElementById("f-excl").onclick = e => { st.excl = !st.excl; e.target.setAttribute("aria-pressed", st.excl); dibujar(); };
+document.querySelectorAll("#tabla th").forEach(th => { th.tabIndex = 0; const f = () => { const k = th.dataset.k; st.sort = [k, st.sort[0] === k ? -st.sort[1] : 1]; tabla(lista()); }; th.onclick = f; th.onkeydown = e => (e.key === "Enter" || e.key === " ") && f(); });
+rioOpts(); dibujar();
+const h = location.hash.match(/^#s(\d+)$/); if (h && S.some(s => s.id === +h[1])) { const s = S.find(x => x.id === +h[1]); if (excl(s)) { st.excl = true; document.getElementById("f-excl").setAttribute("aria-pressed", true); } elegir(+h[1]); }
+window.__st = st;
+})();
+</script>
+</body>
+</html>

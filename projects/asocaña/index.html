@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Indicadores acústicos · ASOCAÑA 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="comun.css">
+<style>
+#mapa{height:640px;border-radius:4px;background:#cfd8dc}
+.mapbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 10px}
+.legend{background:#fff;padding:8px 10px;border-radius:4px;box-shadow:0 1px 5px rgba(0,0,0,.4);font:12px/1.5 Roboto,Arial,sans-serif;color:#232323}
+.legend .ttl{font-weight:700;margin-bottom:2px}
+.legend .sz{display:flex;align-items:flex-end;gap:8px;margin:2px 0 4px}
+.legend .sz i{display:inline-block;border-radius:50%;background:#bbb;border:1px solid #666}
+.lowz .rlab{display:none}
+.rlab{background:rgba(255,255,255,.88);border:1px solid #38bdf8;color:#0b5d82;font:700 11px Roboto,Arial,sans-serif;padding:1px 5px;border-radius:3px;white-space:nowrap}
+.pop b{font-weight:500}.pop table{margin:4px 0;font-size:13px}.pop td{padding:1px 6px 1px 0;border:0}
+.pop .ex{color:#880e4f;font-size:12px;margin-top:4px}
+@media (max-width:700px){#mapa{height:480px}}
+.steps li{margin:4px 0}
+.formula{background:var(--chip);border-radius:4px;padding:6px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;display:inline-block;margin:4px 0}
+</style>
+</head>
+<body>
+<div class="appbar">
+  <svg class="logo" viewBox="0 0 28 28" aria-hidden="true"><circle cx="9" cy="18" r="5" fill="none" stroke="#4285f4" stroke-width="2.4"/><circle cx="19" cy="9" r="5" fill="none" stroke="#4285f4" stroke-width="2.4"/><path d="M12.5 14.5l3-2.5" stroke="#4285f4" stroke-width="2.4"/></svg>
+  <div><div class="t1">INDICADORES ACÚSTICOS</div><div class="t2">Inicio</div></div>
+  <nav aria-label="Páginas del proyecto">
+    <a href="index.html" aria-current="page">Inicio</a>
+    <a href="aves.html">Aves · PACC</a>
+    <a href="insectos.html">Insectos · PICC</a>
+    <a href="ambos.html">Ambos por punto</a>
+    <a href="https://datastudio.google.com/u/0/reporting/34d9ca86-f7d9-471e-9904-ca828b895a81/page/p_r5gytvnm2d" target="_blank" rel="noopener">Caracterización acústica ↗</a>
+  </nav>
+</div>
+
+<header class="band"><div class="wrap">
+  <div class="partners"><span>ASOCAÑA</span><span>CENICAÑA</span><span>MANACUS</span></div>
+  <h1>Monitoreo acústico pasivo de la biodiversidad en ríos del valle del río Cauca · ASOCAÑA 2026</h1>
+  <p class="lede">Grabadoras automáticas dejadas en las riberas de 15 ríos permiten comparar, con sonido, los tramos de ribera conservados (referencias) con los intervenidos. Esta página resume el proyecto, ubica los puntos de muestreo y lleva a los indicadores de aves y de insectos.</p>
+  <div class="kpis" id="kpis"></div>
+</div></header>
+
+<main class="wrap">
+
+<section class="blk">
+  <div class="card"><h2>De qué trata el proyecto</h2>
+    <p>El monitoreo acústico pasivo (PAM, por sus siglas en inglés) consiste en dejar grabadoras en el campo durante varios días y analizar después lo que quedó registrado: cantos de aves, chirridos de insectos y otros sonidos. No requiere observadores en el sitio, cubre las 24 horas y deja un archivo que puede revisarse y repetirse.</p>
+    <p>En este proyecto, para ASOCAÑA, se instalaron grabadoras en dos tipos de puntos sobre cada río:</p>
+    <ul>
+      <li><span class="dot" style="background:var(--ref)"></span><b>Referencia ribereña (REF):</b> tramos de ribera con vegetación conservada, que marcan lo que se espera recuperar.</li>
+      <li><span class="dot" style="background:var(--int)"></span><b>Intervención (INT):</b> tramos intervenidos, donde se quiere medir cuánto se acercan las comunidades acústicas a las de las referencias.</li>
+      <li><span class="dot" style="background:var(--parche)"></span><b>Parche:</b> algunos puntos de referencia quedan lejos del cauce (parches de bosque); se muestran, pero no entran en la meta ni en la brecha.</li>
+    </ul>
+    <p>El monitoreo se hizo en dos tramos geográficos, <b>Tramo 1</b> (8 ríos) y <b>Tramo 2</b> (7 ríos), en el <b>ciclo 1</b> de 2026. Cada tramo se analiza por separado, con su propia meta. Cada sitio tiene además un porcentaje de cobertura de bosque en un buffer de 100 m alrededor de la grabadora (Corine Land Cover y MapBiomas).</p>
+  </div>
+</section>
+
+<section class="blk">
+  <div class="card"><h2>Mapa de los puntos de muestreo y los ríos</h2>
+    <div class="mapbar" role="group" aria-label="Controles del mapa">
+      <div class="ctl"><label for="f-tramo">Tramo</label>
+        <select id="f-tramo"><option value="">Ambos</option><option value="T1">Tramo 1</option><option value="T2">Tramo 2</option></select></div>
+      <div class="ctl"><label>Tratamiento</label>
+        <button class="chip g-REF" aria-pressed="true" data-g="REF">Referencia</button>
+        <button class="chip g-PAR" aria-pressed="true" data-g="PAR">Parche</button>
+        <button class="chip g-INT" aria-pressed="true" data-g="INT">Intervención</button></div>
+      <div class="ctl"><label for="f-color">Color según</label>
+        <select id="f-color"><option value="g">Tratamiento</option><option value="b">% de bosque</option><option value="pa">PACC (aves)</option><option value="pi">PICC (insectos)</option></select></div>
+      <div class="ctl"><label for="f-rio">Río</label><select id="f-rio"><option value="">Todos</option></select></div>
+      <div class="ctl"><button class="chip" id="f-excl" aria-pressed="false">Mostrar sitios excluidos</button></div>
+    </div>
+    <div id="mapa" role="application" aria-label="Mapa interactivo de los puntos de muestreo"></div>
+    <p class="mut" style="margin:8px 0 0">El tamaño del círculo indica el % de bosque en 100 m alrededor del punto (más grande, más bosque). Haga clic en un punto para ver el río, el tramo, el tratamiento, el % de bosque y los valores de PACC y PICC. Los ríos son de OpenStreetMap; la imagen satelital es de Esri. Los sitios excluidos por defecto en las páginas de indicadores (grabadora dañada, días duplicados, referencia dudosa…) se ocultan; al mostrarlos aparecen con borde punteado y transparentes.</p>
+  </div>
+</section>
+
+<section class="blk">
+  <div class="cols">
+    <div class="card"><h2>PACC · aves</h2>
+      <p><b>Proporción de Aves de Cobertura Cerrada.</b> BirdNET identifica especies en las grabaciones (confianza ≥ 0,6). Se usa una lista fija de especies de bosque (12) y de ambientes abiertos (8):</p>
+      <p class="formula">PACC = (P_log + P_presencia) / 2</p>
+      <p>P_log es la proporción de la actividad (en escala logarítmica, con tope en el P90 de la línea base del tramo) que corresponde a especies de bosque, y P_presencia es la proporción de especies detectadas que son de bosque. La <b>meta</b> del tramo es la mediana de las referencias, y el <b>avance</b> de una intervención es su PACC dividido entre la meta.</p>
+    </div>
+    <div class="card"><h2>PICC · insectos</h2>
+      <p><b>Proporción de Insectos de Cobertura Cerrada.</b> Un detector local cuenta, en ventanas de 2 s, la actividad de «sonotipos» de insectos (tipos de sonido definidos por su banda de frecuencia y su hora). Dos sonotipos son de cobertura cerrada (H1 y N4) y dos de ambientes abiertos (A y N9):</p>
+      <p class="formula">PICC = C / (C + O)</p>
+      <p>C y O son la actividad media de los sonotipos cerrados y abiertos, cada uno con tope en el P90 del tramo. Igual que en aves, la meta es la mediana de las referencias. Las grabadoras Grillo del tramo 1 (menor sensibilidad en la banda de A) se excluyen por defecto.</p>
+    </div>
+    <div class="card"><h2>Cómo leer los resultados</h2>
+      <ul>
+        <li>Un valor cercano a 1 indica una comunidad dominada por especies o sonotipos de cobertura cerrada; cerca de 0, por los de ambientes abiertos.</li>
+        <li>La <b>brecha</b> es la diferencia entre referencias e intervenciones dentro de cada río; se evalúa con permutaciones dentro del río.</li>
+        <li>Las dos señales se contrastan con el % de bosque de cada sitio.</li>
+        <li>Los sitios con grabadora dañada o dudosa se excluyen por defecto y se pueden volver a incluir en cada página.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="blk">
+  <div class="links">
+    <a class="link" href="aves.html"><b>Explorar el indicador de aves (PACC) →</b><span>Relación con el bosque, resultados por río y por sitio, especies del análisis, probabilidad de detección y reporte de grabadoras.</span></a>
+    <a class="link" href="insectos.html"><b>Explorar el indicador de insectos (PICC) →</b><span>Relación con el bosque, resultados por río y por sitio, sonotipos, perfil horario y reporte de grabadoras.</span></a>
+    <a class="link" href="ambos.html"><b>Ambos indicadores por punto →</b><span>PACC y PICC juntos para cada sitio: dispersión, tabla y ficha por punto, con filtros por tramo, río y tratamiento.</span></a>
+    <a class="link ext" href="https://datastudio.google.com/u/0/reporting/34d9ca86-f7d9-471e-9904-ca828b895a81/page/p_r5gytvnm2d" target="_blank" rel="noopener"><b>Caracterización detallada de la información acústica ↗</b><span>Tablero de Looker Studio con la caracterización de las grabaciones (se abre en una pestaña nueva).</span></a>
+  </div>
+</section>
+
+<footer>Datos: monitoreo acústico pasivo ASOCAÑA 2026, ciclo 1 (tramos 1 y 2). Se publican las coordenadas de los sitios redondeadas a unos 100 m. Ríos: © colaboradores de OpenStreetMap (ODbL), simplificados. Imagen satelital: Esri, Maxar, Earthstar Geographics. Mapa: Leaflet.</footer>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="datos/mapa_datos.js"></script>
+<script>
+(function(){
+const M = window.MAPA, S = M.sitios;
+const GN = {REF:"Referencia ribereña", PAR:"Parche", INT:"Intervención"};
+const NT = {T1:"Tramo 1", T2:"Tramo 2"};
+const fmt = (x,d=2) => x == null ? "—" : x.toFixed(d).replace(".", ",");
+const corto = t => t ? t.split(/\. Hip[oó]tesis/)[0] : "";
+const excl = s => !!(s.ea || s.ei);
+const forest = ["#e6f7ee","#a3e6c2","#26d07c","#169a59","#0a5c34"];
+const seq = ["#fde0ef","#f8a5cf","#f12391","#a1105f","#4a0830"];
+function ramp(sc, v){ if (v == null) return "#bdbdbd"; const t = Math.max(0, Math.min(1, v)) * 4, i = Math.min(3, Math.floor(t)), f = t - i, h = s => parseInt(s, 16);
+  return `rgb(${[1,3,5].map(k => Math.round(h(sc[i].substr(k,2))*(1-f) + h(sc[i+1].substr(k,2))*f)).join(",")})`; }
+const GCOL = {REF:"#26d07c", INT:"#f12391", PAR:"#26d07c"};
+function color(s, mode){ if (mode === "g") return GCOL[s.g]; if (mode === "b") return ramp(forest, s.b == null ? null : s.b/100);
+  if (mode === "pa") return ramp(seq, s.pa); return ramp(seq, s.pi); }
+const rad = s => 5 + 9 * Math.max(0, Math.min(100, s.b || 0)) / 100;
+
+// ---- KPIs (sitios incluidos por defecto)
+const inc = S.filter(s => !excl(s));
+const rios = new Set(S.map(s => s.t + s.rio));
+document.getElementById("kpis").innerHTML = [
+  ["Ríos", rios.size], ["Sitios de muestreo", S.length],
+  ["Referencias", S.filter(s => s.g === "REF").length], ["Parches", S.filter(s => s.g === "PAR").length],
+  ["Intervenciones", S.filter(s => s.g === "INT").length], ["Con PACC y PICC", inc.filter(s => s.pa != null && s.pi != null).length]
+].map(([a,b]) => `<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join("");
+
+// ---- mapa
+const map = L.map("mapa", {zoomSnap:.25, preferCanvas:false});
+const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {maxZoom:18, attribution:"Imagen: Esri, Maxar, Earthstar Geographics"}).addTo(map);
+const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"© OpenStreetMap"});
+const riosL = L.geoJSON(M.rios, {
+  style: f => f.properties.k === "r" ? {color:"#38bdf8", weight:2.6, opacity:.95} : {color:"#7dd3fc", weight:1.6, opacity:.85},
+  onEachFeature: (f, l) => l.bindTooltip(f.properties.n, {sticky:true})
+}).addTo(map);
+const etiq = L.layerGroup().addTo(map);
+const grupos = {};
+S.forEach(s => { const k = s.t + "|" + s.rio; (grupos[k] = grupos[k] || []).push(s); });
+Object.entries(grupos).forEach(([k, a]) => {
+  const la = a.reduce((x,s) => x + s.la, 0)/a.length, lo = a.reduce((x,s) => x + s.lo, 0)/a.length;
+  etiq.addLayer(L.marker([la, lo], {interactive:false, icon:L.divIcon({className:"", html:`<span class="rlab">${a[0].rio} · T${a[0].t.slice(1)}</span>`, iconSize:null, iconAnchor:[-8,-10]})}));
+});
+const capa = L.layerGroup().addTo(map);
+L.control.layers({"Satélite (Esri)":sat, "Mapa (OpenStreetMap)":osm}, {"Ríos":riosL, "Nombres de los ríos":etiq, "Sitios de muestreo":capa}, {collapsed:false}).addTo(map);
+L.control.scale({imperial:false}).addTo(map);
+const leg = L.control({position:"bottomleft"});
+leg.onAdd = () => { const d = L.DomUtil.create("div", "legend"); d.id = "leg"; return d; };
+leg.addTo(map);
+
+const st = {tramo:"", rio:"", grupos:new Set(["REF","PAR","INT"]), color:"g", excl:false};
+const rioSel = document.getElementById("f-rio");
+function rioOpts(){ const r = [...new Set(S.filter(s => !st.tramo || s.t === st.tramo).map(s => s.rio))].sort((a,b) => a.localeCompare(b, "es"));
+  rioSel.innerHTML = '<option value="">Todos</option>' + r.map(x => `<option>${x}</option>`).join(""); st.rio = ""; }
+function popup(s){
+  const ex = [s.ea ? "Aves: " + corto(s.ea) : "", s.ei ? "Insectos: " + corto(s.ei) : ""].filter(Boolean);
+  return `<div class="pop"><b style="font-size:15px">${s.s}</b><br><span class="pill ${s.g}">${GN[s.g]}</span>
+  <table><tr><td>Río</td><td><b>${s.rio}</b></td></tr><tr><td>Tramo</td><td><b>${NT[s.t]}</b>, ciclo 1</td></tr>
+  <tr><td>% de bosque</td><td><b>${fmt(s.b,1)} %</b></td></tr><tr><td>PACC (aves)</td><td><b>${fmt(s.pa)}</b></td></tr>
+  <tr><td>PICC (insectos)</td><td><b>${fmt(s.pi)}</b></td></tr></table>
+  ${ex.length ? `<div class="ex">Excluido por defecto. ${ex.join(" · ")}</div>` : ""}
+  <a href="ambos.html#s${s.id}">Ver ambos indicadores de este punto →</a></div>`;
+}
+function dibujar(){
+  capa.clearLayers(); const vis = [];
+  S.filter(s => (!st.tramo || s.t === st.tramo) && (!st.rio || s.rio === st.rio) && st.grupos.has(s.g) && (st.excl || !excl(s))).forEach(s => {
+    const x = excl(s), c = color(s, st.color);
+    const m = L.circleMarker([s.la, s.lo], {radius:rad(s), color:s.g === "PAR" ? "#8e6fd6" : "#ffffff", weight:s.g === "PAR" ? 3 : 1.4, dashArray:x ? "3 3" : null,
+      fillColor:c, fillOpacity:x ? .3 : .78, opacity:x ? .8 : 1});
+    m.bindPopup(popup(s), {maxWidth:320}); m.bindTooltip(`${s.s} · ${s.rio}`); capa.addLayer(m); vis.push([s.la, s.lo]);
+  });
+  if (vis.length) map.fitBounds(L.latLngBounds(vis).pad(.12));
+  leyenda(vis.length);
+}
+function leyenda(n){
+  const sz = [0,50,100].map(v => { const r = 5 + 9*v/100; return `<span style="text-align:center"><i style="width:${2*r}px;height:${2*r}px"></i><br>${v} %</span>`; }).join("");
+  let c;
+  if (st.color === "g") c = `<div><span class="dot" style="background:#26d07c"></span>Referencia</div><div><span class="dot" style="background:#26d07c;border:3px solid #8e6fd6;width:8px;height:8px"></span>Parche de bosque</div><div><span class="dot" style="background:#f12391"></span>Intervención</div>`;
+  else { const sc = st.color === "b" ? forest : seq, lab = st.color === "b" ? ["0 %","100 %"] : ["0","1"];
+    c = `<div style="display:flex;align-items:center;gap:6px">${lab[0]}<span style="display:inline-block;width:110px;height:10px;background:linear-gradient(90deg,${sc.join(",")})"></span>${lab[1]}</div><div><span class="dot" style="background:#bdbdbd"></span>sin dato</div>`; }
+  document.getElementById("leg").innerHTML = `<div class="ttl">${{g:"Tratamiento",b:"% de bosque",pa:"PACC (aves)",pi:"PICC (insectos)"}[st.color]}</div>${c}<div class="ttl" style="margin-top:6px">Tamaño: % de bosque</div><div class="sz">${sz}</div><div>${n} puntos</div>`;
+}
+document.getElementById("f-tramo").onchange = e => { st.tramo = e.target.value; rioOpts(); dibujar(); };
+rioSel.onchange = e => { st.rio = e.target.value; dibujar(); };
+document.getElementById("f-color").onchange = e => { st.color = e.target.value; dibujar(); };
+document.querySelectorAll(".chip[data-g]").forEach(b => b.onclick = () => { const g = b.dataset.g; st.grupos.has(g) ? st.grupos.delete(g) : st.grupos.add(g); b.setAttribute("aria-pressed", st.grupos.has(g)); dibujar(); });
+document.getElementById("f-excl").onclick = e => { st.excl = !st.excl; e.target.setAttribute("aria-pressed", st.excl); dibujar(); };
+const zc = () => map.getContainer().classList.toggle('lowz', map.getZoom() < 10);
+map.on('zoomend', zc);
+rioOpts(); dibujar(); zc();
+window.__mapa = {map, S};
+})();
+</script>
+</body>
+</html>
